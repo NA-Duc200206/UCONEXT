@@ -9,3 +9,5 @@ export * from './AuditLog';
 export * from './Review';
 export * from './AIChatSession';
 export * from './Campaign';
+export * from './SupportTicket';
+export * from './AIProductSummary';

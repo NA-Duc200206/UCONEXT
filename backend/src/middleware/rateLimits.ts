@@ -176,6 +176,22 @@ export const uploadLimiter = createLimiter({
   message: { code: 'UPLOAD_RATE_LIMITED', message: 'Too many upload attempts. Please try again later.' },
 });
 
+// Support ticket submission: 10 req / 15 min / IP
+export const supportCreateLimiter = createLimiter({
+  prefix: 'support-create',
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { code: 'SUPPORT_RATE_LIMITED', message: 'Too many support ticket submissions. Please try again shortly.' },
+});
+
+// Support ticket lookup: 15 req / 15 min / IP
+export const supportLookupLimiter = createLimiter({
+  prefix: 'support-lookup',
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: { code: 'SUPPORT_LOOKUP_RATE_LIMITED', message: 'Too many ticket lookup attempts. Please try again shortly.' },
+});
+
 export function parseTrustProxyHops(env: NodeJS.ProcessEnv = process.env): number | false {
   const raw = env.TRUST_PROXY_HOPS?.trim();
   if (raw !== undefined && raw !== '') {

@@ -68,6 +68,8 @@ export function createOpenApiSpec(serverUrl = ''): OpenApiDocument {
       { name: 'Media', description: 'Secure raster image upload (WebP conversion via Sharp, local or S3/R2)' },
       { name: 'Analytics', description: 'Admin dashboard metrics and audit logs' },
       { name: 'AI', description: 'Multi-provider AI Shopping Concierge and product review summaries' },
+      { name: 'Campaigns', description: 'Storefront promotional events, flash sales, and admin campaign CRUD' },
+      { name: 'Support', description: 'Customer support tickets, guest ticket lookup, and admin replies' },
     ],
     components: {
       securitySchemes: {
@@ -840,6 +842,110 @@ export function createOpenApiSpec(serverUrl = ''): OpenApiDocument {
           summary: 'Generate AI review pros/cons summary for a product',
           parameters: [productIdPathParam],
           responses: { 200: { description: 'AI review insights' }, 404: errorResponse },
+        },
+      },
+      '/api/auth/vouchers': {
+        get: {
+          tags: ['Auth'],
+          summary: 'List vouchers saved in the authenticated user wallet',
+          security: bearerSecurity,
+          responses: { 200: { description: 'Saved vouchers list' }, 401: errorResponse },
+        },
+      },
+      '/api/auth/vouchers/{couponId}': {
+        post: {
+          tags: ['Auth'],
+          summary: 'Save an active coupon into the authenticated user wallet',
+          security: bearerSecurity,
+          responses: { 200: { description: 'Voucher saved' }, 400: errorResponse, 404: errorResponse },
+        },
+        delete: {
+          tags: ['Auth'],
+          summary: 'Remove a coupon from the authenticated user wallet',
+          security: bearerSecurity,
+          responses: { 200: { description: 'Voucher removed' }, 400: errorResponse },
+        },
+      },
+      '/api/reviews/mine': {
+        get: {
+          tags: ['Reviews'],
+          summary: 'List reviews authored by the authenticated customer',
+          security: bearerSecurity,
+          responses: { 200: { description: 'Customer reviews' }, 401: errorResponse },
+        },
+      },
+      '/api/campaigns/active': {
+        get: {
+          tags: ['Campaigns'],
+          summary: 'List currently active promotional campaigns and featured products',
+          responses: { 200: { description: 'Active campaigns' } },
+        },
+      },
+      '/api/campaigns': {
+        get: {
+          tags: ['Campaigns'],
+          summary: 'List all campaigns (Admin)',
+          security: bearerSecurity,
+          responses: { 200: { description: 'All campaigns' }, 403: errorResponse },
+        },
+        post: {
+          tags: ['Campaigns'],
+          summary: 'Create a promotional campaign (Admin)',
+          security: bearerSecurity,
+          responses: { 201: { description: 'Campaign created' }, 400: errorResponse, 403: errorResponse },
+        },
+      },
+      '/api/campaigns/{id}': {
+        put: {
+          tags: ['Campaigns'],
+          summary: 'Update a promotional campaign (Admin)',
+          security: bearerSecurity,
+          parameters: [idPathParam],
+          responses: { 200: { description: 'Campaign updated' }, 404: errorResponse },
+        },
+        delete: {
+          tags: ['Campaigns'],
+          summary: 'Soft-delete a promotional campaign (Admin)',
+          security: bearerSecurity,
+          parameters: [idPathParam],
+          responses: { 200: { description: 'Campaign deleted' }, 404: errorResponse },
+        },
+      },
+      '/api/support/tickets': {
+        post: {
+          tags: ['Support'],
+          summary: 'Submit a customer or guest support ticket',
+          responses: { 201: { description: 'Ticket created with UC-SUP code' }, 400: errorResponse },
+        },
+        get: {
+          tags: ['Support'],
+          summary: 'List support tickets with filters (Admin)',
+          security: bearerSecurity,
+          responses: { 200: { description: 'Paginated support tickets' }, 403: errorResponse },
+        },
+      },
+      '/api/support/tickets/lookup': {
+        post: {
+          tags: ['Support'],
+          summary: 'Look up a guest or customer support ticket by ticketCode and email',
+          responses: { 200: { description: 'Ticket details and reply' }, 404: errorResponse },
+        },
+      },
+      '/api/support/tickets/mine': {
+        get: {
+          tags: ['Support'],
+          summary: 'List support tickets submitted by the authenticated user',
+          security: bearerSecurity,
+          responses: { 200: { description: 'User support tickets' }, 401: errorResponse },
+        },
+      },
+      '/api/support/tickets/{id}': {
+        patch: {
+          tags: ['Support'],
+          summary: 'Update support ticket status and admin reply (Admin)',
+          security: bearerSecurity,
+          parameters: [idPathParam],
+          responses: { 200: { description: 'Ticket updated' }, 404: errorResponse },
         },
       },
     },
