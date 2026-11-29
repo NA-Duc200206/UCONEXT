@@ -8,7 +8,7 @@ function getFirebaseAuthInstance() {
 
   if (!apiKey || !authDomain || !projectId) {
     throw new Error(
-      'Google Sign-In is temporarily unavailable. Please sign in with your email and password.'
+      'Đăng nhập Google tạm thời chưa khả dụng. Vui lòng đăng nhập bằng email và mật khẩu.'
     );
   }
 
@@ -38,14 +38,14 @@ export async function signInWithGooglePopup() {
   } catch (error) {
     const code = error?.code || '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      throw new Error('Google Sign-In was cancelled. Please try again.');
+      throw new Error('Đã hủy đăng nhập Google. Vui lòng thử lại.');
     }
     if (code === 'auth/unauthorized-domain') {
       throw new Error(
-        'Google Sign-In is not enabled for this domain yet. Please sign in with email and password.'
+        'Tên miền này chưa hỗ trợ đăng nhập Google. Vui lòng đăng nhập bằng email và mật khẩu.'
       );
     }
-    throw new Error('Google Sign-In failed. Please try again or use email and password.');
+    throw new Error('Đăng nhập Google thất bại. Vui lòng thử lại hoặc dùng email và mật khẩu.');
   }
 }
 

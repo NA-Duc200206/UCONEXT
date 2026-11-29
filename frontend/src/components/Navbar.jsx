@@ -736,7 +736,7 @@ const Navbar = () => {
                             textDecoration: 'none',
                           }}
                         >
-                          Xem giỏ hàng &amp; Thanh toán
+                          Xem giỏ hàng và Thanh toán
                         </Link>
                       </div>
                     </>
@@ -1034,7 +1034,7 @@ const Navbar = () => {
 
                 <Link to="/" onClick={() => setMobileOpen(false)} className="uc-account-item">Trang chủ</Link>
                 <Link to="/products" onClick={() => setMobileOpen(false)} className="uc-account-item">Cửa hàng</Link>
-                <Link to="/deals" onClick={() => setMobileOpen(false)} className="uc-account-item">Ưu đãi &amp; Flash Sale</Link>
+                <Link to="/deals" onClick={() => setMobileOpen(false)} className="uc-account-item">Ưu đãi và Flash Sale</Link>
                 <Link to="/support" onClick={() => setMobileOpen(false)} className="uc-account-item">Chăm sóc khách hàng</Link>
                 <Link to="/about" onClick={() => setMobileOpen(false)} className="uc-account-item">Về UCONEXT</Link>
 

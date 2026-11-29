@@ -115,7 +115,7 @@ const ShopFilterBar = ({
   if (minRating > 0) {
     activeChips.push({
       key: 'rating',
-      label: `Đánh giá: Từ ${minRating}★`,
+      label: `Đánh giá: Từ ${minRating} sao`,
       onRemove: () => onSelectRating(0),
     });
   }
@@ -497,7 +497,7 @@ const ShopFilterBar = ({
                     onClick={() => onSelectRating(stars)}
                     className={`sf-ctrl-btn ${minRating === stars ? 'is-active' : ''}`}
                   >
-                    {stars === 0 ? 'Tất cả' : `${stars}★+`}
+                    {stars === 0 ? 'Tất cả' : `Từ ${stars} sao`}
                   </button>
                 ))}
               </div>

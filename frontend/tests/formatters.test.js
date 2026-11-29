@@ -30,7 +30,7 @@ describe('formatters utility suite', () => {
 
   it('maps UCONEXT category names, descriptions, and statuses to Vietnamese consistently', () => {
     expect(translateCategoryName('Electronics')).toBe('Công nghệ thông minh');
-    expect(translateCategoryName('Home & Living')).toBe('Nhà cửa & Đời sống');
+    expect(translateCategoryName('Home & Living')).toBe('Nhà cửa và Đời sống');
     expect(translateCategoryName('Audio')).toBe('Âm thanh');
     expect(translateCategoryName('Fragrance')).toBe('Nước hoa');
     expect(translateCategoryName('Watches')).toBe('Đồng hồ');

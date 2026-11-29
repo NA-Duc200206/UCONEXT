@@ -57,8 +57,9 @@ const VoucherCard = ({
       <div
         style={{
           width: compact ? '68px' : '82px',
-          background: 'linear-gradient(135deg, #2454F4, #3B82F6)',
-          color: '#ffffff',
+          background: 'var(--bg-elevated)',
+          borderRight: '1px dashed var(--glass-border)',
+          color: 'var(--brand)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -69,8 +70,8 @@ const VoucherCard = ({
           textAlign: 'center',
         }}
       >
-        <Ticket size={compact ? 18 : 20} />
-        <span style={{ fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.03em' }}>
+        <Ticket size={compact ? 17 : 19} strokeWidth={1.6} />
+        <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.04em' }}>
           VOUCHER
         </span>
       </div>

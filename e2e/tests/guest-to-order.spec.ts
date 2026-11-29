@@ -20,14 +20,14 @@ test.describe('Guest cart merge to COD checkout flow', () => {
     expect(productId).toBeTruthy();
 
     await page.goto(`/product/${productId}`);
-    const addToCartBtn = page.getByRole('button', { name: /add to cart/i }).first();
+    const addToCartBtn = page.getByRole('button', { name: /add to cart|thêm vào giỏ/i }).first();
     await expect(addToCartBtn).toBeVisible();
     await addToCartBtn.click();
 
     // 2. Navigate to cart and proceed to checkout (redirects guest to login)
     await page.goto('/cart');
-    await expect(page.getByRole('heading', { name: /shopping cart/i })).toBeVisible();
-    await page.getByRole('button', { name: /proceed to checkout/i }).click();
+    await expect(page.getByRole('heading', { name: /shopping cart|giỏ hàng/i })).toBeVisible();
+    await page.getByRole('button', { name: /proceed to checkout|tiến hành đặt hàng/i }).click();
     await expect(page).toHaveURL(/\/login\?redirect=cart/);
 
     // 3. Register a new account preserving redirect=/cart
@@ -46,7 +46,9 @@ test.describe('Guest cart merge to COD checkout flow', () => {
 
     // 4. Guest cart item should be merged and visible on /cart
     await expect(page).toHaveURL(/\/cart/);
-    await expect(page.getByRole('button', { name: /proceed to checkout/i })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /proceed to checkout|tiến hành đặt hàng/i })
+    ).toBeVisible();
 
     // Apply an active coupon if one is eligible for this item's subtotal
     const activeCouponsRes = await request.get('/api/coupons/active');
@@ -57,38 +59,47 @@ test.describe('Guest cart merge to COD checkout flow', () => {
       );
       if (eligibleCoupon?.code) {
         const promoInput = page
-          .locator('input[placeholder*="coupon" i], input[placeholder*="code" i]')
+          .locator(
+            'input[placeholder*="coupon" i], input[placeholder*="code" i], input[placeholder*="mã giảm giá" i]'
+          )
           .first();
         if (await promoInput.isVisible()) {
           await promoInput.fill(eligibleCoupon.code);
-          await page.getByRole('button', { name: /apply/i }).first().click();
+          await page
+            .getByRole('button', { name: /apply|áp dụng/i })
+            .first()
+            .click();
         }
       }
     }
 
     // 5. Complete COD checkout
-    await page.getByRole('button', { name: /proceed to checkout/i }).click();
-    await page.getByPlaceholder(/David Nguyen/i).fill('E2E Shopper');
+    await page.getByRole('button', { name: /proceed to checkout|tiến hành đặt hàng/i }).click();
+    await page.getByPlaceholder(/David Nguyen|Nguyễn Văn An/i).fill('E2E Shopper');
     await page.getByPlaceholder(/0912 345 678/i).fill('0901234567');
-    await page.getByPlaceholder(/Hanoi \/ Ho Chi Minh City/i).fill('Ho Chi Minh City');
-    await page.getByPlaceholder(/120 Tran Duy Hung/i).fill('88 Nguyen Hue, District 1');
+    await page
+      .getByPlaceholder(/Hanoi \/ Ho Chi Minh City|Hà Nội \/ TP\. Hồ Chí Minh/i)
+      .fill('Ho Chi Minh City');
+    await page
+      .getByPlaceholder(/120 Tran Duy Hung|120 Trần Duy Hưng/i)
+      .fill('88 Nguyen Hue, District 1');
 
     const [createOrderRes] = await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes('/api/orders') && res.request().method() === 'POST'
       ),
-      page.getByRole('button', { name: /place order \(cod\)/i }).click(),
+      page.getByRole('button', { name: /place order \(cod\)|đặt hàng \(cod\)/i }).click(),
     ]);
     expect(createOrderRes.status(), await createOrderRes.text()).toBe(201);
 
     // 6. Verify payment result & order visibility on /orders
     await expect(page).toHaveURL(/\/payment-result\?method=cod&orderId=/);
-    await expect(page.getByText(/order placed successfully/i)).toBeVisible();
+    await expect(page.getByText(/order placed successfully|đặt hàng thành công/i)).toBeVisible();
 
-    await page.getByRole('link', { name: /view my orders/i }).click();
+    await page.getByRole('link', { name: /view my orders|xem đơn hàng của tôi/i }).click();
     await expect(page).toHaveURL(/\/orders/);
     await expect(
-      page.locator('.orders-surface .badge', { hasText: 'Pending' }).first()
+      page.locator('.orders-surface .badge', { hasText: /Pending|Chờ xác nhận/i }).first()
     ).toBeVisible();
   });
 });

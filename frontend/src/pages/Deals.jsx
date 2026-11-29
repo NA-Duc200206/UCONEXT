@@ -86,15 +86,16 @@ const Deals = () => {
       >
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Trang chủ</Link>
         <ChevronRight size={14} />
-        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Ưu đãi &amp; Flash Sale</span>
+        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Ưu đãi và Flash Sale</span>
       </nav>
 
       {/* Hero Header */}
       <section
         style={{
           padding: '28px 32px',
-          borderRadius: '20px',
-          background: 'linear-gradient(135deg, #1d4ed8 0%, #2454F4 55%, #0ea5e9 100%)',
+          borderRadius: '18px',
+          background: '#0f172a',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
           color: '#ffffff',
           marginBottom: '28px',
           display: 'flex',
@@ -105,9 +106,9 @@ const Deals = () => {
         }}
       >
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 800, background: 'rgba(255,255,255,0.18)', padding: '4px 10px', borderRadius: '999px', marginBottom: '10px' }}>
-            <Flame size={14} />
-            <span>SỰ KIỆN &amp; KHUYẾN MẠI ĐANG DIỄN RA</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', marginBottom: '12px' }}>
+            <Flame size={13} strokeWidth={1.7} />
+            <span>SỰ KIỆN VÀ KHUYẾN MẠI ĐANG DIỄN RA</span>
           </div>
           <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(24px, 3vw, 34px)', fontWeight: 800, letterSpacing: '-0.025em' }}>
             Săn ưu đãi chính hãng tại UCONEXT

@@ -178,7 +178,7 @@ const AuthLayout = ({
       <footer className="auth-footer">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <ShieldCheck size={14} color="#10b981" />
-          <span>Kết nối mã hóa &amp; bảo mật</span>
+          <span>Kết nối mã hóa và bảo mật</span>
         </div>
         <div>
           <span>© 2026 UCONEXT</span>

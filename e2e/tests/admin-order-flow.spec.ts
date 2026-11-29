@@ -57,10 +57,12 @@ test.describe('Admin order management with realtime customer update', () => {
 
       await customerPage.goto('/orders');
       const customerOrderCard = customerPage
-        .locator('.orders-surface', { hasText: `Order #${orderId}` })
+        .locator('.orders-surface', { hasText: `#${orderId}` })
         .first();
       await expect(customerOrderCard).toBeVisible();
-      await expect(customerOrderCard.locator('.badge', { hasText: 'Pending' })).toBeVisible();
+      await expect(
+        customerOrderCard.locator('.badge', { hasText: /Pending|Chờ xác nhận/i })
+      ).toBeVisible();
 
       // 3. Admin logs in and advances order status from pending -> confirmed
       await adminPage.goto('/login');
@@ -71,13 +73,17 @@ test.describe('Admin order management with realtime customer update', () => {
 
       await adminPage.goto('/admin/orders');
       const adminOrderCard = adminPage
-        .locator('.admin-surface-elevated', { hasText: `Order #${orderId}` })
+        .locator('.admin-surface-elevated', { hasText: `#${orderId}` })
         .first();
       await expect(adminOrderCard).toBeVisible();
-      await adminOrderCard.getByLabel('Update order status').selectOption('confirmed');
+      await adminOrderCard
+        .getByLabel(/Update order status|Cập nhật trạng thái đơn hàng/i)
+        .selectOption('confirmed');
 
       // 4. Customer order card updates live to Processing via Socket.IO without reloading
-      await expect(customerOrderCard.locator('.badge', { hasText: 'Processing' })).toBeVisible();
+      await expect(
+        customerOrderCard.locator('.badge', { hasText: /Processing|Đang xử lý/i })
+      ).toBeVisible();
     } finally {
       await customerContext.close();
       await adminContext.close();
