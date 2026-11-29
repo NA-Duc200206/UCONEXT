@@ -411,7 +411,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                         lineHeight: '1.14',
                         letterSpacing: '-0.025em',
                         margin: '0 0 12px 0',
-                        fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                        fontFamily: 'var(--font-display)',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',

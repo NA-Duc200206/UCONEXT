@@ -81,7 +81,7 @@ const AuthInput = ({
             height: '46px',
             padding: rightElement ? '0 44px 0 14px' : '0 14px',
             fontSize: '14px',
-            fontFamily: '"Inter", sans-serif',
+            fontFamily: 'var(--font-sans)',
             color: isDark ? '#f8fafc' : '#0f172a',
             backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#ffffff',
             border: error

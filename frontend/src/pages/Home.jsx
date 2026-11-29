@@ -122,7 +122,7 @@ const CategoryTile = ({ cat }) => {
             margin: 0,
             letterSpacing: '-0.015em',
             lineHeight: '1.25',
-            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontFamily: 'var(--font-display)',
           }}
         >
           {displayTitle}
@@ -1041,7 +1041,7 @@ const Home = () => {
                 letterSpacing: '-0.025em',
                 margin: 0,
                 lineHeight: '1.2',
-                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontFamily: 'var(--font-display)',
               }}
             >
               Mua sắm theo danh mục
@@ -1282,7 +1282,7 @@ const Home = () => {
                   letterSpacing: '-0.025em',
                   margin: 0,
                   lineHeight: '1.2',
-                  fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                  fontFamily: 'var(--font-display)',
                 }}
               >
                 Trending Products
@@ -1360,7 +1360,7 @@ const Home = () => {
                     letterSpacing: '-0.025em',
                     margin: 0,
                     lineHeight: '1.2',
-                    fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                    fontFamily: 'var(--font-display)',
                   }}
                 >
                   Recommended For You
@@ -1611,7 +1611,7 @@ const Home = () => {
                     letterSpacing: '-0.025em',
                     margin: 0,
                     lineHeight: '1.2',
-                    fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                    fontFamily: 'var(--font-display)',
                   }}
                 >
                   Recently Viewed
@@ -1719,7 +1719,7 @@ const Home = () => {
                 letterSpacing: '-0.025em',
                 margin: 0,
                 lineHeight: '1.2',
-                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontFamily: 'var(--font-display)',
               }}
             >
               Explore All Products
