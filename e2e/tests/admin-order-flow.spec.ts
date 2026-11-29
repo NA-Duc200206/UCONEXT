@@ -52,7 +52,7 @@ test.describe('Admin order management with realtime customer update', () => {
       await customerPage.goto('/login');
       await customerPage.locator('input[type="email"]').fill(customerEmail);
       await customerPage.locator('input[type="password"]').fill(customerPassword);
-      await customerPage.getByRole('button', { name: /sign in|log in/i }).click();
+      await customerPage.getByRole('button', { name: /sign in|log in|đăng nhập/i }).click();
       await expect(customerPage).not.toHaveURL(/\/login/);
 
       await customerPage.goto('/orders');
@@ -66,7 +66,7 @@ test.describe('Admin order management with realtime customer update', () => {
       await adminPage.goto('/login');
       await adminPage.locator('input[type="email"]').fill(ADMIN_EMAIL);
       await adminPage.locator('input[type="password"]').fill(ADMIN_PASSWORD);
-      await adminPage.getByRole('button', { name: /sign in|log in/i }).click();
+      await adminPage.getByRole('button', { name: /sign in|log in|đăng nhập/i }).click();
       await expect(adminPage).not.toHaveURL(/\/login/);
 
       await adminPage.goto('/admin/orders');

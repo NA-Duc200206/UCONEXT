@@ -26,6 +26,8 @@ test.describe('Stale chunk preload recovery', () => {
     }
 
     await expect(page).toHaveURL(/\/products/);
-    await expect(page.getByRole('heading', { name: /all products/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /all products|tất cả sản phẩm/i })
+    ).toBeVisible();
   });
 });

@@ -52,6 +52,8 @@ const Cart = () => {
   const [voucherPickerOpen, setVoucherPickerOpen] = useState(false);
   const validatedSubtotalRef = useRef(null);
 
+  const userId = user?.id || user?._id || null;
+
   useEffect(() => {
     let mounted = true;
     const fetchActiveCoupons = async () => {
@@ -63,17 +65,7 @@ const Cart = () => {
         // Non-blocking: active coupon suggestions are optional
       }
     };
-    const fetchSavedVouchers = async () => {
-      if (!user || !api.auth?.getVouchers) return;
-      try {
-        const res = await api.auth.getVouchers();
-        if (mounted) setSavedVouchers((res?.vouchers || []).filter((v) => v.status === 'active'));
-      } catch {
-        // Non-blocking
-      }
-    };
     fetchActiveCoupons();
-    fetchSavedVouchers();
     const fetchPaymentMethods = async () => {
       try {
         const res = await api.payments.getMethods();
@@ -96,6 +88,25 @@ const Cart = () => {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!userId || !api.auth?.getVouchers) {
+      setSavedVouchers([]);
+      return undefined;
+    }
+    let mounted = true;
+    api.auth
+      .getVouchers()
+      .then((res) => {
+        if (mounted) setSavedVouchers((res?.vouchers || []).filter((v) => v.status === 'active'));
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
 
   const subtotal = getCartTotal();
   // Free shipping on orders over 1,000,000 VND, otherwise 30,000 VND
