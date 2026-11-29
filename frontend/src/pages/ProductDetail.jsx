@@ -252,7 +252,7 @@ const ProductDetail = () => {
       return;
     }
     if (!reviewComment.trim()) {
-      setReviewFeedback({ type: 'error', message: 'Please enter your review comment.' });
+      setReviewFeedback({ type: 'error', message: 'Vui lòng nhập nội dung đánh giá.' });
       return;
     }
     setSubmittingReview(true);
@@ -262,11 +262,11 @@ const ProductDetail = () => {
         rating: reviewRating,
         comment: reviewComment.trim(),
       });
-      setReviewFeedback({ type: 'success', message: 'Thank you! Your review has been posted.' });
+      setReviewFeedback({ type: 'success', message: 'Cảm ơn bạn! Đánh giá đã được gửi thành công.' });
       setReviewComment('');
       fetchReviews();
     } catch (err) {
-      setReviewFeedback({ type: 'error', message: err.message || 'Failed to submit review.' });
+      setReviewFeedback({ type: 'error', message: err.message || 'Không thể gửi đánh giá.' });
     } finally {
       setSubmittingReview(false);
     }
@@ -278,10 +278,10 @@ const ProductDetail = () => {
     try {
       await api.reviews.delete(reviewId);
       setConfirmDeleteId(null);
-      setReviewFeedback({ type: 'success', message: 'Review removed.' });
+      setReviewFeedback({ type: 'success', message: 'Đã xóa đánh giá.' });
       fetchReviews();
     } catch (err) {
-      setReviewFeedback({ type: 'error', message: err.message || 'Failed to delete review.' });
+      setReviewFeedback({ type: 'error', message: err.message || 'Không thể xóa đánh giá.' });
     } finally {
       setDeletingReviewId(null);
     }
@@ -298,7 +298,7 @@ const ProductDetail = () => {
 
   const handleAddToCart = () => {
     if (!product || product.stock === 0) {
-      setCartFeedback('Product is currently out of stock.');
+      setCartFeedback('Sản phẩm hiện đã hết hàng.');
       return;
     }
     setCartFeedback('');
@@ -310,7 +310,7 @@ const ProductDetail = () => {
 
   const handleBuyNow = () => {
     if (!product || product.stock === 0) {
-      setCartFeedback('Product is currently out of stock.');
+      setCartFeedback('Sản phẩm hiện đã hết hàng.');
       return;
     }
     setCartFeedback('');
@@ -332,7 +332,7 @@ const ProductDetail = () => {
   if (!product) return null;
 
   const categoryId = extractCategoryId(product);
-  const categoryLabel = translateCategoryName(product.category?.name || 'Product');
+  const categoryLabel = translateCategoryName(product.category?.name || 'Sản phẩm');
   const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
 
   return (
@@ -340,9 +340,9 @@ const ProductDetail = () => {
       <div className="pd-container">
         {/* Editorial Breadcrumb */}
         <nav aria-label="Breadcrumb" className="pd-breadcrumb">
-          <Link to="/" className="pd-breadcrumb-link">Home</Link>
+          <Link to="/" className="pd-breadcrumb-link">Trang chủ</Link>
           <ChevronRight size={14} className="pd-breadcrumb-sep" />
-          <Link to="/products" className="pd-breadcrumb-link">Shop</Link>
+          <Link to="/products" className="pd-breadcrumb-link">Cửa hàng</Link>
           {product.category?.name && (
             <>
               <ChevronRight size={14} className="pd-breadcrumb-sep" />
@@ -381,7 +381,7 @@ const ProductDetail = () => {
                       type="button"
                       onClick={() => setActiveImage(imgUrl)}
                       className={`pd-thumb-btn ${isSelected ? 'active' : ''}`}
-                      aria-label={`View image ${idx + 1}`}
+                      aria-label={`Xem ảnh ${idx + 1}`}
                     >
                       <img
                         src={getSafeImageUrl(imgUrl)}
@@ -486,7 +486,7 @@ const ProductDetail = () => {
                 {product.options.colors?.length > 0 && (
                   <div>
                     <h3 className="pd-section-label">
-                      Color: <span className="pd-variant-selected">{selectedColor}</span>
+                      Màu sắc: <span className="pd-variant-selected">{selectedColor}</span>
                     </h3>
                     <div className="pd-variant-list">
                       {product.options.colors.map((color) => {
@@ -509,7 +509,7 @@ const ProductDetail = () => {
                 {product.options.sizes?.length > 0 && (
                   <div>
                     <h3 className="pd-section-label">
-                      Size: <span className="pd-variant-selected">{selectedSize}</span>
+                      Kích thước: <span className="pd-variant-selected">{selectedSize}</span>
                     </h3>
                     <div className="pd-variant-list">
                       {product.options.sizes.map((size) => {
@@ -541,7 +541,7 @@ const ProductDetail = () => {
                       onClick={() => handleQuantityChange('dec')}
                       disabled={quantity <= 1}
                       className="pd-qty-btn"
-                      aria-label="Decrease quantity"
+                      aria-label="Giảm số lượng"
                     >
                       <Minus size={16} />
                     </button>
@@ -551,7 +551,7 @@ const ProductDetail = () => {
                       onClick={() => handleQuantityChange('inc')}
                       disabled={quantity >= product.stock}
                       className="pd-qty-btn"
-                      aria-label="Increase quantity"
+                      aria-label="Tăng số lượng"
                     >
                       <Plus size={16} />
                     </button>
@@ -564,13 +564,13 @@ const ProductDetail = () => {
                   >
                     {addedToCart ? (
                       <>
-                        <Check size={18} strokeWidth={2.5} />
-                        <span>Added to Cart</span>
+                        <Check size={18} strokeWidth={2.2} />
+                        <span>Đã thêm vào giỏ</span>
                       </>
                     ) : (
                       <>
                         <ShoppingCart size={18} />
-                        <span>Add to Cart</span>
+                        <span>Thêm vào giỏ</span>
                       </>
                     )}
                   </button>
@@ -580,14 +580,14 @@ const ProductDetail = () => {
                     onClick={handleBuyNow}
                     className="pd-buy-btn"
                   >
-                    <span>Buy Now</span>
+                    <span>Mua ngay</span>
                     <ArrowRight size={17} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product._id || product.id, product)}
-                    title={isWishlisted(product._id || product.id) ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                    title={isWishlisted(product._id || product.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
                     style={{
                       height: '48px',
                       minWidth: '48px',
@@ -733,7 +733,10 @@ const ProductDetail = () => {
                             fontWeight: 600,
                           }}
                         >
-                          <span style={{ textAlign: 'left' }}>{star} ★</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', textAlign: 'left' }}>
+                            <span>{star}</span>
+                            <Star size={11} fill="#f59e0b" color="#f59e0b" />
+                          </span>
                           <div style={{ height: '8px', borderRadius: '999px', background: 'var(--glass-border)', overflow: 'hidden' }}>
                             <div style={{ width: `${pct}%`, height: '100%', background: '#f59e0b', borderRadius: '999px' }} />
                           </div>
@@ -983,12 +986,12 @@ const ProductDetail = () => {
               );
             })() : (
               <div>
-                <h3 className="pd-details-heading">Thông số kỹ thuật &amp; Bảo quản</h3>
+                <h3 className="pd-details-heading">Thông số kỹ thuật và Bảo quản</h3>
                 <ul className="pd-details-list">
                   <li>Thương hiệu: UCONEXT Chính hãng</li>
                   <li>Xuất xứ: Việt Nam / Nhập khẩu chính ngạch</li>
                   <li>Bảo quản: Nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp</li>
-                  <li>Bảo hành &amp; Đổi trả: Hỗ trợ đổi trả minh bạch trong 30 ngày</li>
+                  <li>Bảo hành và Đổi trả: Hỗ trợ đổi trả minh bạch trong 30 ngày</li>
                 </ul>
               </div>
             )}
@@ -1000,14 +1003,14 @@ const ProductDetail = () => {
           <section className="pd-related-section">
             <div className="pd-related-header">
               <div>
-                <span className="pd-related-eyebrow">Curated For You</span>
-                <h2 className="pd-related-title">Related Products</h2>
+                <span className="pd-related-eyebrow">Gợi ý tương tự</span>
+                <h2 className="pd-related-title">Sản phẩm liên quan</h2>
               </div>
               <Link
                 to={categoryId ? `/products?categoryId=${categoryId}` : '/products'}
                 className="pd-related-view-all"
               >
-                <span>View All</span>
+                <span>Xem tất cả</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
@@ -1025,8 +1028,8 @@ const ProductDetail = () => {
           <section className="pd-related-section">
             <div className="pd-related-header">
               <div>
-                <span className="pd-related-eyebrow">Your History</span>
-                <h2 className="pd-related-title">Recently Viewed</h2>
+                <span className="pd-related-eyebrow">Lịch sử xem</span>
+                <h2 className="pd-related-title">Sản phẩm vừa xem</h2>
               </div>
             </div>
 

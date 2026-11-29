@@ -41,7 +41,7 @@ const AdminCoupons = () => {
       const res = await api.coupons.getAll();
       setCoupons(res.coupons || []);
     } catch (err) {
-      showToast(err.message || 'Failed to load coupons.', 'error');
+      showToast(err.message || 'Không thể tải danh sách mã giảm giá.', 'error');
     } finally {
       setLoading(false);
     }
@@ -49,7 +49,7 @@ const AdminCoupons = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied. Administrator privileges required.', 'error');
+      showToast('Bạn không có quyền quản trị để truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -85,19 +85,19 @@ const AdminCoupons = () => {
   const handleSaveCoupon = async (e) => {
     e.preventDefault();
     if (!formData.code.trim()) {
-      showToast('Coupon code is required.', 'warning');
+      showToast('Vui lòng nhập mã giảm giá.', 'warning');
       return;
     }
     if (Number(formData.discountValue) <= 0) {
-      showToast('Discount value must be greater than zero.', 'warning');
+      showToast('Giá trị giảm phải lớn hơn 0.', 'warning');
       return;
     }
     if (formData.discountType === 'percentage' && Number(formData.discountValue) > 100) {
-      showToast('Percentage discount cannot exceed 100%.', 'warning');
+      showToast('Mức giảm theo phần trăm không được vượt quá 100%.', 'warning');
       return;
     }
     if (new Date(`${formData.endDate}T23:59:59`) <= new Date(formData.startDate)) {
-      showToast('Expiry date must be after start date.', 'warning');
+      showToast('Ngày hết hạn phải sau ngày bắt đầu.', 'warning');
       return;
     }
 
@@ -119,17 +119,17 @@ const AdminCoupons = () => {
 
       if (modalMode === 'edit' && editingId) {
         await api.coupons.update(editingId, payload);
-        showToast(`Coupon ${payload.code} updated!`, 'success');
+        showToast(`Đã cập nhật mã ${payload.code}!`, 'success');
       } else {
         await api.coupons.create(payload);
-        showToast(`Coupon ${payload.code} created!`, 'success');
+        showToast(`Đã tạo mã ${payload.code}!`, 'success');
       }
 
       setShowModal(false);
       setFormData(defaultFormState());
       loadCoupons();
     } catch (err) {
-      showToast(err.message || 'Failed to save coupon.', 'error');
+      showToast(err.message || 'Không thể lưu mã giảm giá.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -140,27 +140,27 @@ const AdminCoupons = () => {
     const nextActive = coupon.isActive === false;
     try {
       await api.coupons.update(id, { isActive: nextActive });
-      showToast(`Coupon ${coupon.code} ${nextActive ? 'activated' : 'paused'}.`, 'success');
+      showToast(`Đã ${nextActive ? 'kích hoạt' : 'tạm dừng'} mã ${coupon.code}.`, 'success');
       loadCoupons();
     } catch (err) {
-      showToast(err.message || 'Failed to toggle coupon state.', 'error');
+      showToast(err.message || 'Không thể đổi trạng thái mã giảm giá.', 'error');
     }
   };
 
   const handleDeleteCoupon = async (id, code) => {
     try {
       await api.coupons.delete(id);
-      showToast(`Coupon ${code} removed.`, 'success');
+      showToast(`Đã xóa mã ${code}.`, 'success');
       setConfirmDeleteId(null);
       loadCoupons();
     } catch (err) {
-      showToast(err.message || 'Failed to delete coupon.', 'error');
+      showToast(err.message || 'Không thể xóa mã giảm giá.', 'error');
     }
   };
 
   const copyCode = (code) => {
     navigator.clipboard.writeText(code);
-    showToast(`Copied ${code} to clipboard!`, 'info');
+    showToast(`Đã sao chép mã ${code}!`, 'info');
   };
 
   return (
@@ -171,10 +171,10 @@ const AdminCoupons = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span className="ui-icon-box-lg"><Ticket size={20} strokeWidth={1.75} /></span> Discount Coupons & Vouchers
+              <span className="ui-icon-box-lg"><Ticket size={20} strokeWidth={1.75} /></span> Quản lý mã giảm giá và Voucher
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-              Create, edit, pause, or retire promotional discount vouchers for checkout campaigns.
+              Tạo mới, chỉnh sửa, tạm dừng hoặc quản lý mã ưu đãi cho các chiến dịch bán hàng.
             </p>
           </div>
           <button
@@ -182,27 +182,27 @@ const AdminCoupons = () => {
             className="btn btn-primary"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '10px', fontSize: '14px', background: 'var(--brand)', color: '#fff' }}
           >
-            <Plus size={16} /> Create New Coupon
+            <Plus size={16} /> Tạo mã giảm giá mới
           </button>
         </div>
       </div>
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-          Loading coupons...
+          Đang tải danh sách mã giảm giá...
         </div>
       ) : coupons.length === 0 ? (
         <div className="admin-surface" style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
           <div className="ui-empty-icon">
             <Ticket size={26} strokeWidth={1.6} />
           </div>
-          <p style={{ fontSize: '16px', fontWeight: '500' }}>No discount coupons created yet.</p>
+          <p style={{ fontSize: '16px', fontWeight: '500' }}>Chưa có mã giảm giá nào được tạo.</p>
           <button
             onClick={openCreateModal}
             className="btn btn-secondary"
             style={{ marginTop: '16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            <Plus size={15} /> Create your first coupon
+            <Plus size={15} /> Tạo mã giảm giá đầu tiên
           </button>
         </div>
       ) : (
@@ -214,7 +214,7 @@ const AdminCoupons = () => {
             const isExpired = new Date(c.endDate) < now;
             const isExhausted = c.usedCount >= c.usageLimit;
             const isLive = !isPaused && !isExpired && !isExhausted;
-            const statusLabel = isPaused ? 'Paused' : isExpired ? 'Expired' : isExhausted ? 'Exhausted' : 'Active';
+            const statusLabel = isPaused ? 'Tạm dừng' : isExpired ? 'Hết hạn' : isExhausted ? 'Hết lượt' : 'Đang hoạt động';
 
             return (
               <div
@@ -261,7 +261,7 @@ const AdminCoupons = () => {
                     <button
                       type="button"
                       onClick={() => copyCode(c.code)}
-                      title="Copy code"
+                      title="Sao chép mã"
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px' }}
                     >
                       <Copy size={14} />
@@ -285,7 +285,7 @@ const AdminCoupons = () => {
                 </div>
 
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  {c.description || 'Special store discount'}
+                  {c.description || 'Ưu đãi đặc biệt từ cửa hàng'}
                 </div>
 
                 <div
@@ -300,27 +300,27 @@ const AdminCoupons = () => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Discount:</span>
+                    <span style={{ color: 'var(--text-muted)' }}>Mức giảm:</span>
                     <strong style={{ color: 'var(--brand)' }}>
-                      {c.discountType === 'percentage' ? `${c.discountValue}% OFF` : `-${formatVND(c.discountValue)}`}
+                      {c.discountType === 'percentage' ? `Giảm ${c.discountValue}%` : `-${formatVND(c.discountValue)}`}
                     </strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Min Order:</span>
+                    <span style={{ color: 'var(--text-muted)' }}>Đơn tối thiểu:</span>
                     <span>{formatVND(c.minOrderAmount)}</span>
                   </div>
                   {c.maxDiscountAmount && (
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>Max Discount:</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Giảm tối đa:</span>
                       <span>{formatVND(c.maxDiscountAmount)}</span>
                     </div>
                   )}
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Usage:</span>
+                    <span style={{ color: 'var(--text-muted)' }}>Đã dùng:</span>
                     <span>{c.usedCount || 0} / {c.usageLimit}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    <span>Valid window:</span>
+                    <span>Hiệu lực:</span>
                     <span>
                       {new Date(c.startDate).toLocaleDateString('vi-VN')} → {new Date(c.endDate).toLocaleDateString('vi-VN')}
                     </span>
@@ -335,7 +335,7 @@ const AdminCoupons = () => {
                       className="btn btn-secondary"
                       style={{ padding: '5px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                     >
-                      <Pencil size={12} /> Edit
+                      <Pencil size={12} /> Sửa
                     </button>
                     <button
                       type="button"
@@ -343,7 +343,7 @@ const AdminCoupons = () => {
                       className="btn btn-secondary"
                       style={{ padding: '5px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                     >
-                      <Power size={12} /> {isPaused ? 'Activate' : 'Pause'}
+                      <Power size={12} /> {isPaused ? 'Kích hoạt' : 'Tạm dừng'}
                     </button>
                   </div>
 
@@ -354,14 +354,14 @@ const AdminCoupons = () => {
                         onClick={() => handleDeleteCoupon(couponId, c.code)}
                         style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: '#ef4444', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                       >
-                        Confirm
+                        Xác nhận
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
                         style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--glass-border)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                       >
-                        Cancel
+                        Hủy
                       </button>
                     </div>
                   ) : (
@@ -380,7 +380,7 @@ const AdminCoupons = () => {
                         padding: '4px 8px',
                       }}
                     >
-                      <Trash2 size={13} /> Delete
+                      <Trash2 size={13} /> Xóa
                     </button>
                   )}
                 </div>
@@ -408,13 +408,13 @@ const AdminCoupons = () => {
         >
           <div className="admin-surface-elevated" style={{ maxWidth: '540px', width: '100%', padding: '30px', borderRadius: '20px', maxHeight: '90vh', overflowY: 'auto' }}>
             <h3 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '20px' }}>
-              {modalMode === 'edit' ? `Edit Voucher ${formData.code}` : 'Create New Discount Voucher'}
+              {modalMode === 'edit' ? `Chỉnh sửa mã ${formData.code}` : 'Tạo mã giảm giá mới'}
             </h3>
 
             <form onSubmit={handleSaveCoupon} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
                 <label htmlFor="coupon-code" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Coupon Code *
+                  Mã giảm giá *
                 </label>
                 <input
                   id="coupon-code"
@@ -439,12 +439,12 @@ const AdminCoupons = () => {
 
               <div>
                 <label htmlFor="coupon-description" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Description / Note
+                  Mô tả / Ghi chú
                 </label>
                 <input
                   id="coupon-description"
                   type="text"
-                  placeholder="10% discount for seasonal campaign"
+                  placeholder="Giảm 10% cho chương trình khuyến mại theo mùa"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   style={{
@@ -462,7 +462,7 @@ const AdminCoupons = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label htmlFor="coupon-discount-type" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Type
+                    Loại giảm giá
                   </label>
                   <select
                     id="coupon-discount-type"
@@ -478,13 +478,13 @@ const AdminCoupons = () => {
                       fontSize: '14px',
                     }}
                   >
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Fixed Amount (VND)</option>
+                    <option value="percentage">Phần trăm (%)</option>
+                    <option value="fixed">Số tiền cố định (VNĐ)</option>
                   </select>
                 </div>
                 <div>
                   <label htmlFor="coupon-discount-value" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Discount Value *
+                    Giá trị giảm *
                   </label>
                   <input
                     id="coupon-discount-value"
@@ -509,7 +509,7 @@ const AdminCoupons = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label htmlFor="coupon-min-order" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Min Order Amount (VND)
+                    Đơn tối thiểu (VNĐ)
                   </label>
                   <input
                     id="coupon-min-order"
@@ -530,13 +530,13 @@ const AdminCoupons = () => {
                 </div>
                 <div>
                   <label htmlFor="coupon-max-discount" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Max Discount (VND)
+                    Giảm tối đa (VNĐ)
                   </label>
                   <input
                     id="coupon-max-discount"
                     type="number"
                     min="0"
-                    placeholder="Optional"
+                    placeholder="Không bắt buộc"
                     value={formData.maxDiscountAmount}
                     onChange={(e) => setFormData({ ...formData, maxDiscountAmount: e.target.value })}
                     style={{
@@ -555,7 +555,7 @@ const AdminCoupons = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label htmlFor="coupon-usage-limit" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Usage Limit
+                    Tổng lượt sử dụng
                   </label>
                   <input
                     id="coupon-usage-limit"
@@ -576,7 +576,7 @@ const AdminCoupons = () => {
                 </div>
                 <div>
                   <label htmlFor="coupon-per-user-limit" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Per-Customer Limit
+                    Giới hạn mỗi khách
                   </label>
                   <input
                     id="coupon-per-user-limit"
@@ -600,7 +600,7 @@ const AdminCoupons = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label htmlFor="coupon-start-date" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Start Date
+                    Ngày bắt đầu
                   </label>
                   <input
                     id="coupon-start-date"
@@ -621,7 +621,7 @@ const AdminCoupons = () => {
                 </div>
                 <div>
                   <label htmlFor="coupon-end-date" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                    Expiry Date
+                    Ngày hết hạn
                   </label>
                   <input
                     id="coupon-end-date"
@@ -648,7 +648,7 @@ const AdminCoupons = () => {
                   checked={Boolean(formData.isActive)}
                   onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                 />
-                Active and redeemable at checkout
+                Kích hoạt và cho phép áp dụng tại giỏ hàng
               </label>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
@@ -658,7 +658,7 @@ const AdminCoupons = () => {
                   className="btn btn-secondary"
                   style={{ padding: '10px 20px', borderRadius: '8px' }}
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
@@ -666,7 +666,7 @@ const AdminCoupons = () => {
                   className="btn btn-primary"
                   style={{ padding: '10px 24px', borderRadius: '8px', background: 'var(--brand)', color: '#fff' }}
                 >
-                  {submitting ? 'Saving...' : modalMode === 'edit' ? 'Save Changes' : 'Create Voucher'}
+                  {submitting ? 'Đang lưu...' : modalMode === 'edit' ? 'Lưu thay đổi' : 'Tạo voucher'}
                 </button>
               </div>
             </form>

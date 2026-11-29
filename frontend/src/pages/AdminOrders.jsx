@@ -39,7 +39,7 @@ const AdminOrders = () => {
       const res = await api.orders.getAll();
       setOrders(res.orders || []);
     } catch (err) {
-      showToast(err.message || 'Failed to load orders.', 'error');
+      showToast(err.message || 'Không thể tải danh sách đơn hàng.', 'error');
     } finally {
       setLoading(false);
     }
@@ -47,14 +47,14 @@ const AdminOrders = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied.', 'error');
+      showToast('Bạn không có quyền truy cập trang này.', 'error');
       navigate('/');
       return;
     }
     loadOrders();
 
     const unsubCreated = subscribeToEvent('order:created', (newOrder) => {
-      showToast(`New order received: #${String(newOrder.id || newOrder._id).slice(-6)}!`, 'info');
+      showToast(`Có đơn hàng mới: #${String(newOrder.id || newOrder._id).slice(-6)}!`, 'info');
       loadOrders();
     });
 
@@ -63,7 +63,7 @@ const AdminOrders = () => {
     });
 
     const unsubCancelled = subscribeToEvent('order:cancelled', (ord) => {
-      showToast(`Order #${String(ord.id || ord._id).slice(-6)} was cancelled.`, 'warning');
+      showToast(`Đơn hàng #${String(ord.id || ord._id).slice(-6)} vừa bị hủy.`, 'warning');
       loadOrders();
     });
 
@@ -82,25 +82,25 @@ const AdminOrders = () => {
       }
 
       await api.orders.updateStatus(orderId, newStatus, paymentStatus);
-      showToast(`Order #${String(orderId).slice(-6)} updated!`, 'success');
+      showToast(`Đã cập nhật đơn hàng #${String(orderId).slice(-6)}!`, 'success');
       loadOrders();
     } catch (err) {
-      showToast(err.message || 'Failed to update order status.', 'error');
+      showToast(err.message || 'Không thể cập nhật trạng thái đơn hàng.', 'error');
     }
   };
 
   const handlePaymentStatusChange = async (orderId, newPaymentStatus) => {
     try {
       await api.orders.updateStatus(orderId, undefined, newPaymentStatus);
-      showToast(`Order #${String(orderId).slice(-6)} payment status updated!`, 'success');
+      showToast(`Đã cập nhật trạng thái thanh toán đơn #${String(orderId).slice(-6)}!`, 'success');
       loadOrders();
     } catch (err) {
-      showToast(err.message || 'Failed to update payment status.', 'error');
+      showToast(err.message || 'Không thể cập nhật trạng thái thanh toán.', 'error');
     }
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('vi-VN', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -175,10 +175,10 @@ const AdminOrders = () => {
 
       <div style={{ marginBottom: '24px' }}>
         <h1 style={{ fontSize: '30px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span className="ui-icon-box-lg"><ShoppingBag size={20} strokeWidth={1.75} /></span> Manage Orders
+          <span className="ui-icon-box-lg"><ShoppingBag size={20} strokeWidth={1.75} /></span> Quản lý đơn hàng
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '6px' }}>
-          Showing {filteredOrders.length} of {orders.length} total orders.
+          Đang hiển thị {filteredOrders.length} trên tổng {orders.length} đơn hàng.
         </p>
       </div>
 
@@ -198,8 +198,8 @@ const AdminOrders = () => {
           <Search size={17} color="var(--text-muted)" />
           <input
             type="search"
-            aria-label="Search orders"
-            placeholder="Search order ID, customer, email, address, or coupon..."
+            aria-label="Tìm đơn hàng"
+            placeholder="Tìm theo mã đơn, tên khách, email, địa chỉ hoặc mã giảm giá..."
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
@@ -221,7 +221,7 @@ const AdminOrders = () => {
                 setSearchTerm('');
                 setPage(1);
               }}
-              aria-label="Clear search"
+              aria-label="Xóa tìm kiếm"
               style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
             >
               <X size={15} />
@@ -230,7 +230,7 @@ const AdminOrders = () => {
         </div>
 
         <select
-          aria-label="Filter by order status"
+          aria-label="Lọc theo trạng thái đơn hàng"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
@@ -245,20 +245,20 @@ const AdminOrders = () => {
             fontSize: '13px',
           }}
         >
-          <option value="all">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="packaging">Packaging</option>
-          <option value="shipping">Shipping</option>
-          <option value="delivered">Delivered</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="refund_requested">Refund Requested</option>
-          <option value="refund_completed">Refund Completed</option>
+          <option value="all">Tất cả trạng thái</option>
+          <option value="pending">Chờ xác nhận</option>
+          <option value="confirmed">Đã xác nhận</option>
+          <option value="packaging">Đang đóng gói</option>
+          <option value="shipping">Đang giao hàng</option>
+          <option value="delivered">Đã giao</option>
+          <option value="completed">Hoàn tất</option>
+          <option value="cancelled">Đã hủy</option>
+          <option value="refund_requested">Yêu cầu hoàn tiền</option>
+          <option value="refund_completed">Đã hoàn tiền</option>
         </select>
 
         <select
-          aria-label="Filter by payment status"
+          aria-label="Lọc theo trạng thái thanh toán"
           value={paymentFilter}
           onChange={(e) => {
             setPaymentFilter(e.target.value);
@@ -273,20 +273,20 @@ const AdminOrders = () => {
             fontSize: '13px',
           }}
         >
-          <option value="all">All Payments</option>
-          <option value="pending">Unpaid</option>
-          <option value="paid">Paid</option>
-          <option value="failed">Failed</option>
-          <option value="review">Needs Reconciliation (Review)</option>
+          <option value="all">Tất cả thanh toán</option>
+          <option value="pending">Chưa thanh toán</option>
+          <option value="paid">Đã thanh toán</option>
+          <option value="failed">Thất bại</option>
+          <option value="review">Cần đối soát</option>
         </select>
       </div>
 
       {/* Orders Container */}
       <div className="admin-surface" style={{ padding: '24px' }}>
         {loading ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>Loading orders...</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải đơn hàng...</p>
         ) : pagedOrders.length === 0 ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>No orders match the current filters.</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>Không có đơn hàng nào khớp bộ lọc.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {pagedOrders.map((order) => {
@@ -309,7 +309,7 @@ const AdminOrders = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: '700', fontSize: '15.5px', color: 'var(--text-primary)' }}>
-                          Order #{order.id}
+                          Đơn hàng #{order.id}
                         </span>
                         {order.couponCode && (
                           <span
@@ -330,39 +330,39 @@ const AdminOrders = () => {
                         )}
                         {order.paymentStatus === 'review' && (
                           <span className="badge badge-error" style={{ fontSize: '11px', fontWeight: 700 }}>
-                            Payment Reconciliation Required
+                            Cần đối soát thanh toán
                           </span>
                         )}
                       </div>
                       <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Customer: {order.user?.name || 'Customer'} ({order.user?.email || '—'})
+                        Khách hàng: {order.user?.name || 'Khách hàng'} ({order.user?.email || '—'})
                       </span>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>Total</span>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>Tổng tiền</span>
                         <span style={{ fontSize: '16px', fontWeight: '700', color: 'var(--brand)' }}>
                           {formatVND(order.totalAmount)}
                         </span>
                       </div>
 
                       <select
-                        aria-label="Update order status"
+                        aria-label="Cập nhật trạng thái đơn hàng"
                         value={order.status}
                         onChange={(e) => handleStatusChange(order.id, e.target.value)}
                         className={`badge ${getStatusClass(order.status)}`}
                         style={{ border: 'none', padding: '6px 10px', fontSize: '11px', cursor: 'pointer', outline: 'none' }}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="packaging">Packaging</option>
-                        <option value="shipping">Shipping</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                        <option value="refund_requested">Refund Requested</option>
-                        <option value="refund_completed">Refund Completed</option>
+                        <option value="pending">Chờ xác nhận</option>
+                        <option value="confirmed">Đã xác nhận</option>
+                        <option value="packaging">Đang đóng gói</option>
+                        <option value="shipping">Đang giao hàng</option>
+                        <option value="delivered">Đã giao</option>
+                        <option value="completed">Hoàn tất</option>
+                        <option value="cancelled">Đã hủy</option>
+                        <option value="refund_requested">Yêu cầu hoàn tiền</option>
+                        <option value="refund_completed">Đã hoàn tiền</option>
                       </select>
 
                       <button
@@ -371,7 +371,7 @@ const AdminOrders = () => {
                         className="btn btn-secondary"
                         style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '12px' }}
                       >
-                        {expandedOrderId === order.id ? 'Collapse' : 'View Details'}
+                        {expandedOrderId === order.id ? 'Thu gọn' : 'Xem chi tiết'}
                       </button>
                     </div>
                   </div>
@@ -381,11 +381,11 @@ const AdminOrders = () => {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', fontSize: '13px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-                            <Calendar size={14} /> <span>Date: {formatDate(order.createdAt)}</span>
+                            <Calendar size={14} /> <span>Ngày đặt: {formatDate(order.createdAt)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', color: 'var(--text-secondary)' }}>
                             <MapPin size={14} style={{ marginTop: '2px', flexShrink: 0 }} />
-                            <span>Address: {order.shippingAddress}</span>
+                            <span>Địa chỉ: {order.shippingAddress}</span>
                           </div>
                           {refundEntry && (
                             <div
@@ -406,40 +406,40 @@ const AdminOrders = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
                             <CreditCard size={14} />
-                            <span>Method: {order.paymentMethod === 'vnpay' ? 'VNPAY Online Payment' : 'Cash on Delivery (COD)'}</span>
+                            <span>Phương thức: {order.paymentMethod === 'vnpay' ? 'VNPAY trực tuyến' : 'Thanh toán khi nhận hàng (COD)'}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ color: 'var(--text-secondary)' }}>Payment:</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>Thanh toán:</span>
                             <select
-                              aria-label="Update payment status"
+                              aria-label="Cập nhật trạng thái thanh toán"
                               value={order.paymentStatus}
                               onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)}
                               className={`badge ${order.paymentStatus === 'paid' ? 'badge-success' : 'badge-warning'}`}
                               style={{ border: 'none', padding: '4px 8px', fontSize: '11px', cursor: 'pointer', outline: 'none' }}
                             >
-                              <option value="pending">Unpaid</option>
-                              <option value="paid">Paid</option>
-                              <option value="failed">Failed</option>
-                              <option value="review">Needs Review</option>
+                              <option value="pending">Chưa thanh toán</option>
+                              <option value="paid">Đã thanh toán</option>
+                              <option value="failed">Thất bại</option>
+                              <option value="review">Cần đối soát</option>
                             </select>
                           </div>
                           {order.discountAmount > 0 && (
                             <div style={{ color: 'var(--color-success)', fontSize: '12.5px', fontWeight: 600 }}>
-                              Coupon Discount ({order.couponCode}): -{formatVND(order.discountAmount)}
+                              Giảm giá ({order.couponCode}): -{formatVND(order.discountAmount)}
                             </div>
                           )}
                           {order.vnpayTxnRef && (
-                            <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>VNPAY TxnRef: {order.vnpayTxnRef}</div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Mã giao dịch VNPAY: {order.vnpayTxnRef}</div>
                           )}
                         </div>
                       </div>
 
                       <div>
-                        <h4 style={{ fontSize: '14px', color: 'var(--text-primary)', marginBottom: '10px' }}>Ordered Items:</h4>
+                        <h4 style={{ fontSize: '14px', color: 'var(--text-primary)', marginBottom: '10px' }}>Sản phẩm đã đặt:</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                           {order.items?.map((item, idx) => {
                             const itemImg = item.image || item.productId?.image || item.product?.image;
-                            const itemName = item.name || item.productId?.name || item.product?.name || 'Product';
+                            const itemName = item.name || item.productId?.name || item.product?.name || 'Sản phẩm';
                             return (
                               <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '13px' }}>
                                 <img
@@ -451,9 +451,9 @@ const AdminOrders = () => {
                                 <div style={{ flex: 1 }}>
                                   <span style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{itemName}</span>
                                   <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                                    <span>Quantity: {item.quantity}</span>
-                                    {item.color && <span>• Color: {item.color}</span>}
-                                    {item.size && <span>• Size: {item.size}</span>}
+                                    <span>Số lượng: {item.quantity}</span>
+                                    {item.color && <span>• Màu: {item.color}</span>}
+                                    {item.size && <span>• Cỡ: {item.size}</span>}
                                   </div>
                                 </div>
                                 <span style={{ fontWeight: '600' }}>{formatVND(item.price * item.quantity)}</span>
@@ -471,7 +471,7 @@ const AdminOrders = () => {
             {totalPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid var(--glass-border)' }}>
                 <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                  Page {Math.min(page, totalPages)} of {totalPages}
+                  Trang {Math.min(page, totalPages)} / {totalPages}
                 </span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
@@ -481,7 +481,7 @@ const AdminOrders = () => {
                     className="btn btn-secondary"
                     style={{ padding: '6px 12px', opacity: page <= 1 ? 0.5 : 1 }}
                   >
-                    <ChevronLeft size={14} /> Prev
+                    <ChevronLeft size={14} /> Trước
                   </button>
                   <button
                     type="button"
@@ -490,7 +490,7 @@ const AdminOrders = () => {
                     className="btn btn-secondary"
                     style={{ padding: '6px 12px', opacity: page >= totalPages ? 0.5 : 1 }}
                   >
-                    Next <ChevronRight size={14} />
+                    Tiếp <ChevronRight size={14} />
                   </button>
                 </div>
               </div>

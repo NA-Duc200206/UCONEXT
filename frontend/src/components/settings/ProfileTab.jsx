@@ -4,7 +4,7 @@ import { api } from '../../services/api';
 import { formatShortDate, getSafeImageUrl, handleImageError } from '../../utils/formatters';
 
 const PROVIDER_LABELS = {
-  local: 'Email & Mật khẩu',
+  local: 'Email và Mật khẩu',
   google: 'Google',
   firebase: 'Google / Firebase',
   facebook: 'Facebook',

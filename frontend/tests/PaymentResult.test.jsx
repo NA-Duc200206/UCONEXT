@@ -52,11 +52,11 @@ describe('PaymentResult', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('Transaction Failed')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Giao dịch thất bại')).toBeInTheDocument());
     expect(mockRestoreCartIfEmpty).toHaveBeenCalledWith(savedSnapshot);
     expect(sessionStorage.getItem('uconext_pending_vnpay_cart')).toBeNull();
     expect(mockShowToast).toHaveBeenCalledWith(
-      'Payment failed. Your cart items have been restored.',
+      'Thanh toán thất bại. Giỏ hàng của bạn đã được khôi phục.',
       'error'
     );
   });
@@ -68,7 +68,7 @@ describe('PaymentResult', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('Order placed successfully!')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Đặt hàng thành công!')).toBeInTheDocument());
     expect(screen.getByText('#ORD-COD-99')).toBeInTheDocument();
   });
 });

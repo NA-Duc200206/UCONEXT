@@ -71,7 +71,7 @@ const TrendingSpotlight = ({ products = [] }) => {
           onClick={() => scrollByCards(-1)}
           disabled={!canScrollLeft}
           className="ts-nav-btn"
-          aria-label="Previous trending products"
+          aria-label="Sản phẩm thịnh hành trước"
         >
           <ChevronLeft size={16} />
         </button>
@@ -80,7 +80,7 @@ const TrendingSpotlight = ({ products = [] }) => {
           onClick={() => scrollByCards(1)}
           disabled={!canScrollRight}
           className="ts-nav-btn"
-          aria-label="Next trending products"
+          aria-label="Sản phẩm thịnh hành tiếp theo"
         >
           <ChevronRight size={16} />
         </button>
@@ -119,7 +119,7 @@ const TrendingSpotlight = ({ products = [] }) => {
 
               <div className="ts-card-body">
                 <span className="ts-card-cat">
-                  {translateCategoryName(prod.category?.name || 'Product')}
+                  {translateCategoryName(prod.category?.name || 'Sản phẩm')}
                 </span>
 
                 <Link to={`/product/${pid}`} className="ts-card-title">
@@ -132,9 +132,9 @@ const TrendingSpotlight = ({ products = [] }) => {
                     type="button"
                     onClick={(e) => handleQuickAdd(e, prod)}
                     className={`ts-card-add ${isAdded ? 'added' : ''}`}
-                    aria-label={`Add ${prod.name} to cart`}
+                    aria-label={`Thêm ${prod.name} vào giỏ hàng`}
                   >
-                    {isAdded ? <Check size={15} strokeWidth={2.5} /> : <ShoppingCart size={15} />}
+                    {isAdded ? <Check size={15} strokeWidth={2.2} /> : <ShoppingCart size={15} />}
                   </button>
                 </div>
               </div>

@@ -275,7 +275,7 @@ const AdminSupport = () => {
                   Đóng
                 </button>
                 <button type="submit" disabled={saving} style={{ height: '38px', padding: '0 18px', borderRadius: '9px', border: 'none', background: '#2454F4', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-                  {saving ? 'Đang gửi...' : 'Lưu & Gửi phản hồi'}
+                  {saving ? 'Đang gửi...' : 'Lưu và Gửi phản hồi'}
                 </button>
               </div>
             </form>

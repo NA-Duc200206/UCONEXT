@@ -379,7 +379,7 @@ const AIFloatingChat = () => {
         id: `u-${Date.now()}`,
         sender: 'user',
         text,
-        time: 'Just now',
+        time: 'Vừa xong',
       };
 
       const historySnapshot = messagesRef.current
@@ -418,7 +418,7 @@ const AIFloatingChat = () => {
             coupons: res.coupons || [],
             orders: res.orders || [],
             comparison: res.comparison || null,
-            time: 'Just now',
+            time: 'Vừa xong',
           },
         ]);
       } catch (err) {
@@ -432,9 +432,9 @@ const AIFloatingChat = () => {
             sender: 'ai',
             isError: true,
             errorCode: err.code || 'AI_ERROR',
-            text: err.message || 'Unable to reach assistant service.',
+            text: err.message || 'Không thể kết nối tới dịch vụ trợ lý.',
             retryText: text,
-            time: 'Just now',
+            time: 'Vừa xong',
           },
         ]);
       } finally {
@@ -468,8 +468,8 @@ const AIFloatingChat = () => {
     const list = [];
     if (currentProductId) {
       list.push(
-        { label: 'Analyze this product', prompt: 'Tell me the highlights and details of this product', icon: 'sparkles' },
-        { label: 'Compare similar items', prompt: 'Compare this product with similar alternatives', icon: 'compare' }
+        { label: 'Phân tích sản phẩm này', prompt: 'Cho tôi biết điểm nổi bật và chi tiết của sản phẩm này', icon: 'sparkles' },
+        { label: 'So sánh sản phẩm tương tự', prompt: 'So sánh sản phẩm này với các lựa chọn tương tự', icon: 'compare' }
       );
     }
     if (user) {
@@ -511,12 +511,12 @@ const AIFloatingChat = () => {
   const hasConversationStarted = messages.some((m) => m.sender === 'user');
   const isUnconfigured = aiStatus !== null && !aiStatus.configured;
   const headerSubtitle = isUnconfigured
-    ? 'Setup required'
+    ? 'Cần cấu hình khóa API'
     : currentProductId
       ? 'Đang xem sản phẩm hiện tại'
       : user?.name
         ? `Chào mừng trở lại, ${user.name.trim().split(' ').slice(-1)[0]}`
-        : 'Trợ lý mua sắm & đơn hàng';
+        : 'Trợ lý mua sắm và đơn hàng';
 
   return (
     <div className="uc-chat-root">
@@ -532,8 +532,8 @@ const AIFloatingChat = () => {
           title="Trợ lý AI UCONEXT"
         >
           <span className="uc-chat-trigger-icon" aria-hidden="true">
-            <MessageCircle size={20} strokeWidth={2.2} />
-            <span className={`uc-chat-live-dot ${isUnconfigured ? 'is-warn' : ''}`} />
+            <MessageCircle size={19} strokeWidth={1.7} />
+            {isUnconfigured && <span className="uc-chat-live-dot is-warn" />}
           </span>
         </motion.button>
       )}
@@ -627,7 +627,7 @@ const AIFloatingChat = () => {
                     onClick={() => setConfirmClear(false)}
                     className="uc-chat-confirm-btn"
                   >
-                    Cancel
+                    Hủy
                   </button>
                 </div>
               </div>
@@ -666,7 +666,7 @@ const AIFloatingChat = () => {
                                 className="uc-chat-retry-btn"
                               >
                                 <RefreshCw size={12} />
-                                <span>Retry</span>
+                                <span>Thử lại</span>
                               </button>
                             )}
                           </div>
@@ -682,7 +682,7 @@ const AIFloatingChat = () => {
                     {/* Comparison Block */}
                     {msg.comparison && msg.comparison.products?.length >= 2 && (
                       <div className="uc-chat-block">
-                        <div className="uc-chat-block-header">Comparison</div>
+                        <div className="uc-chat-block-header">So sánh sản phẩm</div>
                         <div className="uc-chat-list">
                           {msg.comparison.products.map((item) => {
                             const isAdded = Boolean(addedProdIds[item.id]);
@@ -728,10 +728,10 @@ const AIFloatingChat = () => {
                                     })
                                   }
                                   className={`uc-chat-add-btn ${isAdded ? 'is-added' : ''}`}
-                                  aria-label={outOfStock ? 'Out of stock' : `Add ${item.name} to cart`}
+                                  aria-label={outOfStock ? 'Hết hàng' : `Thêm ${item.name} vào giỏ hàng`}
                                 >
-                                  {isAdded ? <Check size={13} strokeWidth={2.5} /> : <Plus size={13} />}
-                                  <span>{outOfStock ? 'Sold out' : isAdded ? 'Added' : 'Add'}</span>
+                                  {isAdded ? <Check size={13} strokeWidth={2.2} /> : <Plus size={13} />}
+                                  <span>{outOfStock ? 'Hết hàng' : isAdded ? 'Đã thêm' : 'Thêm'}</span>
                                 </button>
                               </div>
                             );
@@ -783,10 +783,10 @@ const AIFloatingChat = () => {
                                   disabled={outOfStock}
                                   onClick={() => handleQuickAdd(prod)}
                                   className={`uc-chat-add-btn ${isAdded ? 'is-added' : ''}`}
-                                  aria-label={outOfStock ? 'Out of stock' : `Add ${prod.name} to cart`}
+                                  aria-label={outOfStock ? 'Hết hàng' : `Thêm ${prod.name} vào giỏ hàng`}
                                 >
-                                  {isAdded ? <Check size={13} strokeWidth={2.5} /> : <Plus size={13} />}
-                                  <span>{outOfStock ? 'Sold out' : isAdded ? 'Added' : 'Add'}</span>
+                                  {isAdded ? <Check size={13} strokeWidth={2.2} /> : <Plus size={13} />}
+                                  <span>{outOfStock ? 'Hết hàng' : isAdded ? 'Đã thêm' : 'Thêm'}</span>
                                 </button>
                               </div>
                             );
@@ -821,7 +821,7 @@ const AIFloatingChat = () => {
                                 </div>
                                 <div className="uc-chat-order-sub">
                                   <span>
-                                    {ord.itemCount} {ord.itemCount === 1 ? 'item' : 'items'} ·{' '}
+                                    {ord.itemCount} sản phẩm ·{' '}
                                     {String(ord.paymentMethod || '').toUpperCase()}
                                   </span>
                                   <span className="uc-chat-order-total uc-tabular">
@@ -848,15 +848,15 @@ const AIFloatingChat = () => {
                                     <span className="uc-chat-coupon-code">{coupon.code}</span>
                                     <span className="uc-chat-coupon-val uc-tabular">
                                       {coupon.discountType === 'percentage'
-                                        ? `${coupon.discountValue}% off`
+                                        ? `Giảm ${coupon.discountValue}%`
                                         : `-${formatVND(coupon.discountValue)}`}
                                     </span>
                                   </div>
                                   {(coupon.minOrderAmount > 0 || coupon.estimatedSavings > 0) && (
                                     <div className="uc-chat-coupon-sub uc-tabular">
                                       {coupon.estimatedSavings > 0
-                                        ? `Saves ${formatVND(coupon.estimatedSavings)} on current cart`
-                                        : `Min order ${formatVND(coupon.minOrderAmount)}`}
+                                        ? `Tiết kiệm ${formatVND(coupon.estimatedSavings)} cho giỏ hàng`
+                                        : `Đơn tối thiểu ${formatVND(coupon.minOrderAmount)}`}
                                     </div>
                                   )}
                                 </div>
@@ -866,7 +866,7 @@ const AIFloatingChat = () => {
                                   className={`uc-chat-copy-btn ${isCopied ? 'is-copied' : ''}`}
                                 >
                                   {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                                  <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                                  <span>{isCopied ? 'Đã chép' : 'Sao chép'}</span>
                                 </button>
                               </div>
                             );
@@ -881,7 +881,7 @@ const AIFloatingChat = () => {
               {/* Starter Prompts before first user message */}
               {!hasConversationStarted && !isTyping && (
                 <div className="uc-chat-starters-wrap">
-                  <div className="uc-chat-starters-label">Quick actions</div>
+                  <div className="uc-chat-starters-label">Gợi ý nhanh</div>
                   <div className="uc-chat-starters">
                     {starterSuggestions.map((sug, i) => (
                       <button
@@ -907,7 +907,7 @@ const AIFloatingChat = () => {
                   <div className="uc-chat-mini-avatar" aria-hidden="true">
                     <GlowLogoIcon size={13} color="#2454F4" />
                   </div>
-                  <div className="uc-chat-typing" aria-label="Assistant is typing">
+                  <div className="uc-chat-typing" aria-label="Trợ lý đang phản hồi">
                     <span />
                     <span />
                     <span />
@@ -924,7 +924,7 @@ const AIFloatingChat = () => {
                 type="button"
                 onClick={scrollToBottom}
                 className="uc-chat-scroll-btn"
-                aria-label="Scroll to latest messages"
+                aria-label="Cuộn xuống tin nhắn mới nhất"
               >
                 <ChevronDown size={15} />
               </button>
@@ -964,7 +964,7 @@ const AIFloatingChat = () => {
                 </button>
               </div>
               <div className="uc-chat-composer-hint">
-                <span>Enter to send · Shift+Enter for new line</span>
+                <span>Nhấn Enter để gửi · Shift+Enter để xuống dòng</span>
               </div>
             </form>
           </motion.div>
@@ -992,21 +992,17 @@ const chatStyles = `
     height: 48px;
     padding: 0;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--brand) 0%, #3b6cff 100%);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow:
-      0 8px 22px rgba(36, 84, 244, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
     cursor: pointer;
     transition: background-color 150ms ease, transform 150ms ease-out, box-shadow 180ms ease-out;
   }
 
   .uc-chat-trigger:hover {
     transform: translateY(-2px);
-    box-shadow:
-      0 12px 28px rgba(36, 84, 244, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
   }
 
   .uc-chat-trigger:active {
@@ -1018,27 +1014,23 @@ const chatStyles = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
+    width: 22px;
+    height: 22px;
   }
 
   .uc-chat-live-dot {
     position: absolute;
-    top: -1px;
-    right: -1px;
+    top: -2px;
+    right: -2px;
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #34d399;
-    border: 1.5px solid var(--brand);
-    box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28);
+    background: #10b981;
+    border: 1.5px solid var(--text-primary);
   }
 
   .uc-chat-live-dot.is-warn {
     background: var(--color-warning);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
   }
 
   .uc-chat-drawer {

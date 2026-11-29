@@ -141,10 +141,10 @@ const ProductCard = ({ product }) => {
             {hasDiscount && (
               <span
                 style={{
-                  background: '#ef4444',
+                  background: '#dc2626',
                   color: '#ffffff',
                   fontSize: '11px',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   padding: '2px 7px',
                   borderRadius: '6px',
                   letterSpacing: '0.01em',

@@ -6,7 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useCart } from '../context/CartContext';
 import { formatVND, translateCategoryName, getSafeImageUrl, handleImageError } from '../utils/formatters';
 
-const PROMO_LABELS = ['FEATURED', 'BEST SELLER', 'TRENDING', 'NEW ARRIVAL', 'EDITOR PICK'];
+const PROMO_LABELS = ['NỔI BẬT', 'BÁN CHẠY', 'THỊNH HÀNH', 'HÀNG MỚI', 'ĐỀ XUẤT'];
 
 const getCategoryAuraColor = (categoryName = '') => {
   const name = categoryName.toLowerCase();
@@ -97,8 +97,8 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
   };
 
   const getPromoLabel = (product, idx) => {
-    if (product?.originalPrice && product.originalPrice > product.price) return 'BEST SELLER';
-    if (product?.rating >= 4.8) return 'TRENDING';
+    if (product?.originalPrice && product.originalPrice > product.price) return 'GIÁ ƯU ĐÃI';
+    if (product?.rating >= 4.8) return 'THỊNH HÀNH';
     return PROMO_LABELS[idx % PROMO_LABELS.length];
   };
 
@@ -136,7 +136,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
 
   return (
     <section
-      aria-label="Featured Products Showcase"
+      aria-label="Sản phẩm nổi bật"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -364,7 +364,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                           <button
                             type="button"
                             onClick={goToPrev}
-                            aria-label="Previous featured product"
+                            aria-label="Sản phẩm nổi bật trước"
                             style={{
                               width: '32px',
                               height: '32px',
@@ -383,7 +383,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                           <button
                             type="button"
                             onClick={goToNext}
-                            aria-label="Next featured product"
+                            aria-label="Sản phẩm nổi bật tiếp theo"
                             style={{
                               width: '32px',
                               height: '32px',
@@ -434,7 +434,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                       }}
                     >
                       {currentProduct.description ||
-                        'Authenticated UCONEXT selection with official warranty.'}
+                        'Sản phẩm chính hãng tuyển chọn tại UCONEXT kèm bảo hành tiêu chuẩn.'}
                     </p>
 
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '26px' }}>
@@ -487,7 +487,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                           e.currentTarget.style.transform = 'translateY(0)';
                         }}
                       >
-                        <span>View Product</span>
+                        <span>Xem chi tiết</span>
                         <ArrowRight size={15} />
                       </Link>
 
@@ -534,8 +534,8 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                               }
                             }}
                           >
-                            {isAdded ? <Check size={16} strokeWidth={2.5} /> : <ShoppingBag size={15} />}
-                            <span>{isAdded ? 'Added to Cart' : 'Add to Cart'}</span>
+                            {isAdded ? <Check size={16} strokeWidth={2.2} /> : <ShoppingBag size={15} />}
+                            <span>{isAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ'}</span>
                           </button>
                         );
                       })()}
@@ -562,7 +562,7 @@ const FeaturedProductShowcase = ({ products = [], loading = false }) => {
                                 key={item._id || item.id || idx}
                                 type="button"
                                 onClick={() => goToSlide(idx)}
-                                aria-label={`Show featured product ${idx + 1}: ${item.name}`}
+                                aria-label={`Xem sản phẩm nổi bật ${idx + 1}: ${item.name}`}
                                 style={{
                                   width: isActive ? '24px' : '7px',
                                   height: '7px',

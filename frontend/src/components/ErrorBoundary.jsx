@@ -51,7 +51,7 @@ class ErrorBoundary extends React.Component {
                 marginBottom: '10px',
               }}
             >
-              Something went wrong
+              Đã xảy ra sự cố không mong muốn
             </h2>
             <p
               style={{
@@ -61,7 +61,7 @@ class ErrorBoundary extends React.Component {
                 marginBottom: '24px',
               }}
             >
-              We encountered an unexpected error while loading this view. Please reload the page or return to the storefront.
+              Hệ thống gặp lỗi khi hiển thị trang này. Vui lòng tải lại trang hoặc quay về trang chủ.
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
@@ -70,10 +70,10 @@ class ErrorBoundary extends React.Component {
                 className="btn btn-primary"
                 style={{ padding: '10px 20px', background: 'var(--brand)', color: '#fff', border: 'none' }}
               >
-                Reload Page
+                Tải lại trang
               </button>
               <a href="/" className="btn btn-secondary" style={{ padding: '10px 20px' }}>
-                Back to Home
+                Về trang chủ
               </a>
             </div>
           </div>

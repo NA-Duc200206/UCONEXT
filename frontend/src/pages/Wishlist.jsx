@@ -113,7 +113,7 @@ const Wishlist = () => {
               }}
             >
               <Heart size={14} strokeWidth={1.75} />
-              <span>Saved Collection</span>
+              <span>Bộ sưu tập đã lưu</span>
             </div>
             <h1
               style={{
@@ -124,7 +124,7 @@ const Wishlist = () => {
                 letterSpacing: '-0.02em',
               }}
             >
-              My Wishlist
+              Danh sách yêu thích
             </h1>
           </div>
 
@@ -141,7 +141,7 @@ const Wishlist = () => {
                   border: '1px solid var(--glass-border)',
                 }}
               >
-                {wishlistProducts.length} {wishlistProducts.length === 1 ? 'item' : 'items'} saved
+                {wishlistProducts.length} sản phẩm đã lưu
               </span>
               <Link
                 to="/products"
@@ -158,7 +158,7 @@ const Wishlist = () => {
                   textDecoration: 'none',
                 }}
               >
-                <span>Explore Catalog</span>
+                <span>Khám phá cửa hàng</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
@@ -182,10 +182,10 @@ const Wishlist = () => {
               <Heart size={26} strokeWidth={1.6} />
             </div>
             <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-primary)', margin: '0 0 10px' }}>
-              Sign in to view your Wishlist
+              Đăng nhập để xem danh sách yêu thích
             </h2>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.6', margin: '0 0 24px' }}>
-              Save your favorite products across devices and access them anytime.
+              Lưu các sản phẩm bạn yêu thích và truy cập đồng bộ trên mọi thiết bị.
             </p>
             <Link
               to="/login"
@@ -203,7 +203,7 @@ const Wishlist = () => {
               }}
             >
               <LogIn size={16} />
-              <span>Sign In</span>
+              <span>Đăng nhập</span>
             </Link>
           </div>
         ) : loading && wishlistProducts.length === 0 ? (
@@ -236,10 +236,10 @@ const Wishlist = () => {
               <Heart size={26} strokeWidth={1.6} />
             </div>
             <h2 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-primary)', margin: '0 0 10px' }}>
-              Your wishlist is empty
+              Danh sách yêu thích đang trống
             </h2>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.6', margin: '0 0 24px' }}>
-              Tap the heart icon on any product in the store to save it here for later.
+              Nhấn biểu tượng trái tim trên bất kỳ sản phẩm nào để lưu lại xem sau.
             </p>
             <Link
               to="/products"
@@ -256,7 +256,7 @@ const Wishlist = () => {
                 textDecoration: 'none',
               }}
             >
-              <span>Browse Products</span>
+              <span>Khám phá sản phẩm</span>
               <ArrowRight size={16} />
             </Link>
           </div>
@@ -267,7 +267,7 @@ const Wishlist = () => {
               const isAdded = Boolean(addedIds[id]);
               const isOutOfStock = product.stock === 0;
               const categoryName = translateCategoryName(
-                product.categoryId?.name || product.category?.name || product.category || 'Featured'
+                product.categoryId?.name || product.category?.name || product.category || 'Nổi bật'
               );
 
               return (
@@ -322,7 +322,7 @@ const Wishlist = () => {
                           borderRadius: '6px',
                         }}
                       >
-                        OUT OF STOCK
+                        HẾT HÀNG
                       </span>
                     )}
                     <button
@@ -332,7 +332,7 @@ const Wishlist = () => {
                         e.stopPropagation();
                         removeFromWishlist(id);
                       }}
-                      title="Remove from wishlist"
+                      title="Xóa khỏi yêu thích"
                       style={{
                         position: 'absolute',
                         top: '10px',
@@ -422,16 +422,16 @@ const Wishlist = () => {
                       }}
                     >
                       {isOutOfStock ? (
-                        <span>Out of Stock</span>
+                        <span>Hết hàng</span>
                       ) : isAdded ? (
                         <>
-                          <Check size={16} strokeWidth={2.5} />
-                          <span>Added to Cart</span>
+                          <Check size={16} strokeWidth={2.2} />
+                          <span>Đã thêm vào giỏ</span>
                         </>
                       ) : (
                         <>
                           <ShoppingCart size={16} />
-                          <span>Add to Cart</span>
+                          <span>Thêm vào giỏ</span>
                         </>
                       )}
                     </button>
