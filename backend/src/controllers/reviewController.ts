@@ -3,6 +3,15 @@ import { reviewService } from '../services/reviewService';
 import { sendSafeError } from '../middleware/errorHandler';
 
 export const reviewController = {
+  async getMyReviews(req: any, res: Response) {
+    try {
+      const data = await reviewService.getUserReviews(String(req.user._id));
+      return res.status(200).json(data);
+    } catch (error: any) {
+      return sendSafeError(res, error, 500);
+    }
+  },
+
   async getProductReviews(req: Request, res: Response) {
     try {
       const { productId } = req.params;

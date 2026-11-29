@@ -13,7 +13,59 @@ function createReviewError(message: string, statusCode = 400) {
   return error;
 }
 
+export async function recalculateProductRating(
+  productId: string
+): Promise<{ ratingAverage: number; reviewCount: number }> {
+  if (!Types.ObjectId.isValid(productId)) {
+    return { ratingAverage: 0, reviewCount: 0 };
+  }
+
+  const stats = await Review.aggregate([
+    { $match: { productId: new Types.ObjectId(productId), isDeleted: false } },
+    {
+      $group: {
+        _id: '$productId',
+        avgRating: { $avg: '$rating' },
+        reviewCount: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const ratingAverage =
+    stats.length > 0 ? Number(Number(stats[0].avgRating || 0).toFixed(1)) : 0;
+  const reviewCount = stats.length > 0 ? Number(stats[0].reviewCount) || 0 : 0;
+
+  await Product.updateOne(
+    { _id: new Types.ObjectId(productId) },
+    { $set: { ratingAverage, reviewCount } }
+  );
+
+  return { ratingAverage, reviewCount };
+}
+
 export const reviewService = {
+  async getUserReviews(userId: string) {
+    if (!Types.ObjectId.isValid(String(userId))) {
+      return { reviews: [] };
+    }
+
+    const reviews: any[] = await Review.find({
+      userId: new Types.ObjectId(String(userId)) as any,
+      isDeleted: false,
+    })
+      .populate('productId', 'name image price originalPrice slug')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return {
+      reviews: reviews.map((r: any) => ({
+        ...r,
+        id: r._id,
+        product: r.productId && typeof r.productId === 'object' ? r.productId : null,
+      })),
+    };
+  },
+
   async getProductReviews(productId: string) {
     if (!Types.ObjectId.isValid(productId)) {
       throw createReviewError('Product not found.', 404);
@@ -95,6 +147,7 @@ export const reviewService = {
       existing.comment = cleanComment;
       existing.isDeleted = false;
       await existing.save();
+      await recalculateProductRating(productId);
       await cacheService.invalidateByPrefix('cache:products:');
       await invalidateProductInsightsCache(productId);
       return existing;
@@ -107,6 +160,7 @@ export const reviewService = {
       comment: cleanComment,
     } as any);
 
+    await recalculateProductRating(productId);
     await cacheService.invalidateByPrefix('cache:products:');
     await invalidateProductInsightsCache(productId);
     return review;
@@ -128,6 +182,7 @@ export const reviewService = {
 
     review.isDeleted = true;
     await review.save();
+    await recalculateProductRating(String(review.productId));
     await cacheService.invalidateByPrefix('cache:products:');
     await invalidateProductInsightsCache(String(review.productId));
     return true;

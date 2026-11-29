@@ -17,6 +17,7 @@ import { emailQueue } from './jobs/emailQueue';
 import { createScheduledJob } from './jobs/scheduler';
 import { deliverMailNow } from './services/emailService';
 import { orderService } from './services/orderService';
+import { revertExpiredProductSales } from './utils/pricing';
 
 const PORT = process.env.PORT || 5000;
 const app = createApp();
@@ -43,6 +44,13 @@ const vnpayExpiryJob = createScheduledJob({
   run: () => orderService.expireStaleVnpayOrders(),
 });
 
+const expiredSalesJob = createScheduledJob({
+  name: 'revert-expired-product-sales',
+  intervalMs: 5 * 60_000,
+  lockTtlMs: 4 * 60_000,
+  run: () => revertExpiredProductSales(),
+});
+
 // Boot Server
 const bootServer = async () => {
   try {
@@ -64,6 +72,7 @@ const bootServer = async () => {
     }
 
     vnpayExpiryJob.start();
+    expiredSalesJob.start();
     emailQueue.startWorker(deliverMailNow);
 
     server.listen(PORT, () => {
@@ -79,6 +88,7 @@ const bootServer = async () => {
 const shutdown = async (signal: string) => {
   logger.info({ signal }, 'Received shutdown signal; closing server gracefully');
   vnpayExpiryJob.stop();
+  expiredSalesJob.stop();
   emailQueue.stopWorker();
 
   server.close(async () => {

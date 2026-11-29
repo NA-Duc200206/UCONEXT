@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Product, Category, Order, Review } from '../models';
 import { cacheService, toSlug } from '../utils/cache';
+import { applyEffectivePricing } from '../utils/pricing';
 import { auditService } from './auditService';
 
 const REPEAT_PURCHASE_CATEGORIES = new Set([
@@ -16,6 +17,7 @@ export interface ProductQueryParams {
   minPrice?: string | number;
   maxPrice?: string | number;
   inStock?: string | boolean;
+  onSale?: string | boolean;
   minRating?: string | number;
   page?: string | number;
   limit?: string | number;
@@ -34,6 +36,7 @@ export const productService = {
       minPrice,
       maxPrice,
       inStock,
+      onSale,
       minRating,
       page = '1',
       limit = '24',
@@ -46,6 +49,7 @@ export const productService = {
     const limitNum = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? Math.min(parsedLimit, 100) : 24;
     const parsedMinRating = minRating !== undefined ? parseFloat(String(minRating)) : 0;
     const requireInStock = inStock === true || inStock === 'true' || inStock === '1';
+    const requireOnSale = onSale === true || onSale === 'true' || onSale === '1';
     const normalizedSort = String(sort || '').trim().toLowerCase();
 
     const cacheKey = `cache:products:list:${JSON.stringify({
@@ -54,6 +58,7 @@ export const productService = {
       minP: minPrice ?? '',
       maxP: maxPrice ?? '',
       stock: requireInStock ? 1 : 0,
+      sale: requireOnSale ? 1 : 0,
       minR: parsedMinRating > 0 ? parsedMinRating : 0,
       p: pageNum,
       l: limitNum,
@@ -105,14 +110,18 @@ export const productService = {
       }
     }
 
-    const needsRatingFilterOrSort =
+    const now = new Date();
+    const needsInMemoryEnrichment =
       (Number.isFinite(parsedMinRating) && parsedMinRating > 0) ||
+      requireOnSale ||
       normalizedSort === 'rating_desc' ||
-      normalizedSort === 'rating-desc';
+      normalizedSort === 'rating-desc' ||
+      normalizedSort === 'discount_desc' ||
+      normalizedSort === 'discount-desc';
 
     const skip = (pageNum - 1) * limitNum;
 
-    if (needsRatingFilterOrSort) {
+    if (needsInMemoryEnrichment) {
       const [allMatching, reviewStats] = await Promise.all([
         Product.find(query).populate('categoryId', 'name slug'),
         Review.aggregate([
@@ -136,15 +145,25 @@ export const productService = {
 
       let enriched = allMatching.map((p) => {
         const obj = p.toObject();
-        const stats = ratingMap.get(String(obj._id)) || { rating: 0, reviewCount: 0 };
-        return {
-          ...obj,
-          id: obj._id,
-          category: obj.categoryId,
-          rating: stats.rating,
-          reviewCount: stats.reviewCount,
-        };
+        const stats = ratingMap.get(String(obj._id));
+        const ratingVal = stats ? stats.rating : typeof obj.ratingAverage === 'number' ? obj.ratingAverage : 0;
+        const countVal = stats ? stats.reviewCount : typeof obj.reviewCount === 'number' ? obj.reviewCount : 0;
+        return applyEffectivePricing(
+          {
+            ...obj,
+            id: obj._id,
+            category: obj.categoryId,
+            rating: ratingVal,
+            ratingAverage: ratingVal,
+            reviewCount: countVal,
+          },
+          now
+        );
       });
+
+      if (requireOnSale) {
+        enriched = enriched.filter((item) => item.isOnSale);
+      }
 
       if (Number.isFinite(parsedMinRating) && parsedMinRating > 0) {
         enriched = enriched.filter((item) => item.rating >= parsedMinRating);
@@ -158,6 +177,8 @@ export const productService = {
         enriched.sort((a, b) => a.name.localeCompare(b.name));
       } else if (normalizedSort === 'name_desc') {
         enriched.sort((a, b) => b.name.localeCompare(a.name));
+      } else if (normalizedSort === 'discount_desc' || normalizedSort === 'discount-desc') {
+        enriched.sort((a, b) => b.discountPercent - a.discountPercent || a.price - b.price);
       } else {
         enriched.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
       }
@@ -218,14 +239,20 @@ export const productService = {
 
     const formattedProducts = products.map((p) => {
       const obj = p.toObject();
-      const stats = pageRatingMap.get(String(obj._id)) || { rating: 0, reviewCount: 0 };
-      return {
-        ...obj,
-        id: obj._id,
-        category: obj.categoryId,
-        rating: stats.rating,
-        reviewCount: stats.reviewCount,
-      };
+      const stats = pageRatingMap.get(String(obj._id));
+      const ratingVal = stats ? stats.rating : typeof obj.ratingAverage === 'number' ? obj.ratingAverage : 0;
+      const countVal = stats ? stats.reviewCount : typeof obj.reviewCount === 'number' ? obj.reviewCount : 0;
+      return applyEffectivePricing(
+        {
+          ...obj,
+          id: obj._id,
+          category: obj.categoryId,
+          rating: ratingVal,
+          ratingAverage: ratingVal,
+          reviewCount: countVal,
+        },
+        now
+      );
     });
 
     const responsePayload = {
@@ -255,17 +282,19 @@ export const productService = {
     }
 
     const obj = product.toObject();
-    return {
+    return applyEffectivePricing({
       ...obj,
       id: obj._id,
       category: obj.categoryId
-    };
+    });
   },
 
   async create(
     data: {
       name: string;
       price: number;
+      originalPrice?: number | null;
+      saleEndsAt?: Date | string | null;
       stock: number;
       description?: string;
       image?: string;
@@ -275,10 +304,21 @@ export const productService = {
     actorId?: string,
     ipAddress?: string
   ) {
-    const { name, price, stock, description, image, options, categoryId } = data;
+    const { name, price, originalPrice, saleEndsAt, stock, description, image, options, categoryId } = data;
 
     if (!name || price === undefined || stock === undefined || !categoryId) {
       const error: any = new Error('Please provide all required fields.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const numericPrice = Number(price);
+    const parsedOriginalPrice =
+      originalPrice !== undefined && originalPrice !== null && String(originalPrice) !== ''
+        ? Number(originalPrice)
+        : undefined;
+    if (parsedOriginalPrice !== undefined && parsedOriginalPrice <= numericPrice) {
+      const error: any = new Error('Original price must be greater than selling price.');
       error.statusCode = 400;
       throw error;
     }
@@ -303,7 +343,9 @@ export const productService = {
     const product = await Product.create({
       name: name.trim(),
       slug,
-      price: Number(price),
+      price: numericPrice,
+      ...(parsedOriginalPrice !== undefined ? { originalPrice: parsedOriginalPrice } : {}),
+      ...(saleEndsAt ? { saleEndsAt: new Date(saleEndsAt) } : {}),
       stock: Number(stock),
       description,
       image,
@@ -367,6 +409,25 @@ export const productService = {
       product.slug = conflict ? `${nextSlugBase}-${Date.now().toString(36)}` : nextSlugBase;
     }
     if (data.price !== undefined) product.price = Number(data.price);
+    if (data.originalPrice !== undefined) {
+      if (data.originalPrice === null || data.originalPrice === '') {
+        product.originalPrice = undefined;
+      } else {
+        const nextOriginal = Number(data.originalPrice);
+        if (nextOriginal <= product.price) {
+          const error: any = new Error('Original price must be greater than selling price.');
+          error.statusCode = 400;
+          throw error;
+        }
+        product.originalPrice = nextOriginal;
+      }
+    } else if (product.originalPrice !== undefined && product.originalPrice <= product.price) {
+      product.originalPrice = undefined;
+      product.saleEndsAt = null;
+    }
+    if (data.saleEndsAt !== undefined) {
+      product.saleEndsAt = data.saleEndsAt ? new Date(data.saleEndsAt) : null;
+    }
     if (data.stock !== undefined) product.stock = Number(data.stock);
     if (data.description !== undefined) product.description = data.description;
     if (data.image !== undefined) product.image = data.image;
