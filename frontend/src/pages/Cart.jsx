@@ -48,6 +48,8 @@ const Cart = () => {
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [couponFeedback, setCouponFeedback] = useState(null);
   const [activeCoupons, setActiveCoupons] = useState([]);
+  const [savedVouchers, setSavedVouchers] = useState([]);
+  const [voucherPickerOpen, setVoucherPickerOpen] = useState(false);
   const validatedSubtotalRef = useRef(null);
 
   useEffect(() => {
@@ -61,7 +63,17 @@ const Cart = () => {
         // Non-blocking: active coupon suggestions are optional
       }
     };
+    const fetchSavedVouchers = async () => {
+      if (!user || !api.auth?.getVouchers) return;
+      try {
+        const res = await api.auth.getVouchers();
+        if (mounted) setSavedVouchers((res?.vouchers || []).filter((v) => v.status === 'active'));
+      } catch {
+        // Non-blocking
+      }
+    };
     fetchActiveCoupons();
+    fetchSavedVouchers();
     const fetchPaymentMethods = async () => {
       try {
         const res = await api.payments.getMethods();
@@ -642,40 +654,77 @@ const Cart = () => {
                 )}
               </form>
 
-              {/* Suggested Active Coupons */}
-              {activeCoupons.length > 0 && !appliedCode && (
-                <div style={{ marginTop: '10px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>
-                    Available Coupons (click to apply):
-                  </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {activeCoupons.map((coupon) => {
-                      const label =
-                        coupon.discountType === 'percentage'
-                          ? `${coupon.discountValue}% off`
-                          : `-${formatCurrency(coupon.discountValue)}`;
-                      return (
-                        <button
-                          key={coupon._id || coupon.code}
-                          type="button"
-                          onClick={() => applyCouponCode(coupon.code)}
-                          disabled={validatingCoupon}
-                          className="coupon-chip"
-                          title={
-                            coupon.minOrderAmount > 0
-                              ? `Min order: ${formatCurrency(coupon.minOrderAmount)}`
-                              : 'Click to apply coupon'
-                          }
-                        >
-                          <Tag size={11} />
-                          <span>{coupon.code}</span>
-                          <span style={{ opacity: 0.75 }}>({label})</span>
-                        </button>
-                      );
-                    })}
+              {/* 1-Click Saved & Available Voucher Picker */}
+              {(savedVouchers.length > 0 || activeCoupons.length > 0) && !appliedCode && (() => {
+                const seen = new Set();
+                const merged = [];
+                savedVouchers.forEach((v) => {
+                  const code = String(v.code).toUpperCase();
+                  if (!seen.has(code)) {
+                    seen.add(code);
+                    merged.push({ ...v, isSavedWallet: true });
+                  }
+                });
+                activeCoupons.forEach((v) => {
+                  const code = String(v.code).toUpperCase();
+                  if (!seen.has(code)) {
+                    seen.add(code);
+                    merged.push({ ...v, isSavedWallet: false });
+                  }
+                });
+                return (
+                  <div style={{ marginTop: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setVoucherPickerOpen((prev) => !prev)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#2454F4',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0,
+                        marginBottom: '6px',
+                      }}
+                    >
+                      {voucherPickerOpen
+                        ? 'Ẩn danh sách mã giảm giá ▲'
+                        : `Chọn mã giảm giá (${merged.length} mã khả dụng) ▼`}
+                    </button>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {(voucherPickerOpen ? merged : merged.slice(0, 3)).map((coupon) => {
+                        const eligible = !coupon.minOrderAmount || subtotal >= coupon.minOrderAmount;
+                        const label =
+                          coupon.discountType === 'percentage'
+                            ? `Giảm ${coupon.discountValue}%`
+                            : `-${formatCurrency(coupon.discountValue)}`;
+                        return (
+                          <button
+                            key={coupon._id || coupon.code}
+                            type="button"
+                            onClick={() => applyCouponCode(coupon.code)}
+                            disabled={validatingCoupon || !eligible}
+                            className="coupon-chip"
+                            style={{ opacity: eligible ? 1 : 0.55 }}
+                            title={
+                              eligible
+                                ? 'Bấm để áp dụng mã giảm giá'
+                                : `Cần đơn tối thiểu ${formatCurrency(coupon.minOrderAmount)}`
+                            }
+                          >
+                            <Tag size={11} />
+                            {coupon.isSavedWallet && <span style={{ color: '#10b981' }}>★</span>}
+                            <span>{coupon.code}</span>
+                            <span style={{ opacity: 0.78 }}>({label})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {couponFeedback && (
                 <div

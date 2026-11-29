@@ -1,54 +1,57 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
+  Sparkles,
   Check,
   Minus,
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
+  Loader2,
+  X,
   ArrowUpRight,
-  RefreshCw,
 } from 'lucide-react';
 import { api } from '../services/api';
 
 const AIProductInsights = ({ productId, productName, reviewCount = 0 }) => {
   const [insights, setInsights] = useState(null);
-  const [errorState, setErrorState] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(true);
-  const [retryTick, setRetryTick] = useState(0);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
 
+  // Reset local state when navigating to a different product — NEVER auto-fetch on mount
   useEffect(() => {
-    if (!productId) return;
-    let cancelled = false;
+    setInsights(null);
+    setErrorMsg('');
+    setLoading(false);
+    setVisible(false);
+  }, [productId]);
 
-    const loadInsights = async () => {
-      setLoading(true);
-      setErrorState(null);
-      try {
-        const res = await api.ai.getProductSummary(productId);
-        if (!cancelled) {
-          setInsights(res);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setInsights(null);
-          setErrorState({
-            message: err.message || 'Unable to load product summary.',
-            code: err.code || 'AI_ERROR',
-          });
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
+  // Hide completely when fewer than 2 real reviews exist
+  if (!productId || Number(reviewCount) < 2) {
+    return null;
+  }
 
-    loadInsights();
-    return () => {
-      cancelled = true;
-    };
-  }, [productId, reviewCount, retryTick]);
+  const handleToggleSummary = async () => {
+    if (visible && insights) {
+      setVisible(false);
+      return;
+    }
+    if (insights) {
+      setVisible(true);
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await api.ai.getProductSummary(productId);
+      setInsights(res);
+      setVisible(true);
+    } catch (err) {
+      setErrorMsg(err.message || 'Không thể tóm tắt đánh giá vào lúc này. Vui lòng thử lại.');
+      setVisible(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAskAI = (question) => {
     if (typeof window === 'undefined') return;
@@ -59,413 +62,232 @@ const AIProductInsights = ({ productId, productName, reviewCount = 0 }) => {
     );
   };
 
-  if (loading) {
-    return (
-      <div className="uc-insights-skeleton" aria-hidden="true">
-        <div className="uc-insights-shimmer" />
-        <style>{insightsStyles}</style>
-      </div>
-    );
-  }
+  return (
+    <div style={{ marginBottom: visible ? '18px' : '0' }}>
+      <button
+        type="button"
+        onClick={handleToggleSummary}
+        disabled={loading}
+        aria-expanded={visible}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '7px',
+          height: '36px',
+          padding: '0 14px',
+          borderRadius: '10px',
+          border: '1px solid rgba(36, 84, 244, 0.28)',
+          background: visible ? 'rgba(36, 84, 244, 0.12)' : 'var(--bg-secondary)',
+          color: '#2454F4',
+          fontSize: '13px',
+          fontWeight: 700,
+          cursor: loading ? 'wait' : 'pointer',
+          transition: 'all 0.16s ease',
+        }}
+      >
+        {loading ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}
+        <span>
+          {loading
+            ? 'Đang tóm tắt...'
+            : visible
+              ? 'Ẩn tóm tắt AI'
+              : 'Tóm tắt đánh giá bằng AI'}
+        </span>
+      </button>
 
-  if (errorState) {
-    return (
-      <section className="uc-insights-card" aria-label="Buyer summary status">
-        <div className="uc-insights-error-row">
-          <div className="uc-insights-error-copy">
-            <AlertCircle size={15} className="uc-insights-error-icon" />
-            <div>
-              <div className="uc-insights-eyebrow">Buyer Summary</div>
-              <p className="uc-insights-error-msg">{errorState.message}</p>
-            </div>
-          </div>
-
+      {visible && errorMsg && (
+        <div
+          role="alert"
+          style={{
+            marginTop: '12px',
+            padding: '12px 14px',
+            borderRadius: '12px',
+            border: '1px solid rgba(245, 158, 11, 0.3)',
+            background: 'rgba(245, 158, 11, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            fontSize: '13px',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle size={15} color="#f59e0b" />
+            <span>{errorMsg}</span>
+          </span>
           <button
             type="button"
-            onClick={() => setRetryTick((t) => t + 1)}
-            className="uc-insights-retry-btn"
+            onClick={() => {
+              setErrorMsg('');
+              setVisible(false);
+            }}
+            aria-label="Đóng thông báo"
+            style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
           >
-            <RefreshCw size={12} />
-            <span>Retry</span>
+            <X size={15} />
           </button>
-        </div>
-        <style>{insightsStyles}</style>
-      </section>
-    );
-  }
-
-  if (!insights) return null;
-
-  return (
-    <section className="uc-insights-card" aria-label={`Buyer summary for ${productName || 'product'}`}>
-      <div className="uc-insights-header">
-        <div className="uc-insights-heading-wrap">
-          <div className="uc-insights-eyebrow-row">
-            <span className="uc-insights-eyebrow">Buyer Summary</span>
-            {insights.reviewCount > 0 && (
-              <span className="uc-insights-metric">
-                {insights.sentimentScore}% positive · {insights.reviewCount}{' '}
-                {insights.reviewCount === 1 ? 'review' : 'reviews'}
-              </span>
-            )}
-          </div>
-          <h3 className="uc-insights-headline">{insights.headline}</h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="uc-insights-toggle"
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Collapse summary' : 'Expand summary'}
-        >
-          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="uc-insights-body">
-          <div className="uc-insights-grid">
-            <div className="uc-insights-col is-left">
-              <h4 className="uc-insights-col-title">
-                <span className="uc-insights-marker is-pro" aria-hidden="true">
-                  <Check size={11} strokeWidth={2.75} />
-                </span>
-                <span>Strengths</span>
-              </h4>
-              <ul className="uc-insights-list">
-                {(insights.pros || []).map((pro, idx) => (
-                  <li key={idx}>{pro}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="uc-insights-col is-right">
-              <h4 className="uc-insights-col-title">
-                <span className="uc-insights-marker is-con" aria-hidden="true">
-                  <Minus size={11} strokeWidth={2.75} />
-                </span>
-                <span>Considerations</span>
-              </h4>
-              <ul className="uc-insights-list">
-                {(insights.cons || []).map((con, idx) => (
-                  <li key={idx}>{con}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="uc-insights-footer">
-            <div className="uc-insights-meta">
-              <strong>Best for:</strong> {insights.bestFor}
-            </div>
-            <div className="uc-insights-meta">
-              <strong>Verdict:</strong> {insights.verdict}
-            </div>
-
-            {Array.isArray(insights.suggestedQuestions) && insights.suggestedQuestions.length > 0 && (
-              <div className="uc-insights-chips">
-                {insights.suggestedQuestions.map((q, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleAskAI(q)}
-                    className="uc-insights-chip"
-                  >
-                    <span>{q}</span>
-                    <ArrowUpRight size={13} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
 
-      <style>{insightsStyles}</style>
-    </section>
+      {visible && insights && !errorMsg && (
+        <section
+          aria-label={`Tóm tắt AI cho ${productName || 'sản phẩm'}`}
+          style={{
+            marginTop: '12px',
+            padding: '18px 20px',
+            borderRadius: '14px',
+            border: '1px solid var(--glass-border)',
+            background: 'var(--bg-secondary)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: '12px',
+              marginBottom: '12px',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                <span
+                  style={{
+                    fontSize: '10.5px',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    color: '#2454F4',
+                    background: 'rgba(36, 84, 244, 0.1)',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                  }}
+                >
+                  Tóm tắt AI
+                </span>
+                {insights.reviewCount > 0 && (
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    {insights.sentimentScore}% tích cực · từ {insights.reviewCount} đánh giá
+                  </span>
+                )}
+              </div>
+              <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {insights.headline}
+              </h4>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVisible(false)}
+              aria-label="Đóng tóm tắt AI"
+              style={{
+                border: '1px solid var(--glass-border)',
+                background: 'var(--bg-primary)',
+                color: 'var(--text-secondary)',
+                width: '28px',
+                height: '28px',
+                borderRadius: '8px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '14px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--glass-border)',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#10b981', marginBottom: '6px' }}>
+                <Check size={13} />
+                <span>Điểm nổi bật</span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                {(insights.pros || []).map((pro, i) => (
+                  <li key={i}>{pro}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#f59e0b', marginBottom: '6px' }}>
+                <Minus size={13} />
+                <span>Điểm cần lưu ý</span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                {(insights.cons || []).map((con, i) => (
+                  <li key={i}>{con}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {(insights.verdict || insights.bestFor) && (
+            <div
+              style={{
+                marginTop: '12px',
+                paddingTop: '10px',
+                borderTop: '1px solid var(--glass-border)',
+                fontSize: '13px',
+                color: 'var(--text-secondary)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}
+            >
+              {insights.bestFor && (
+                <div>
+                  <strong style={{ color: 'var(--text-primary)' }}>Phù hợp với:</strong> {insights.bestFor}
+                </div>
+              )}
+              {insights.verdict && (
+                <div>
+                  <strong style={{ color: 'var(--text-primary)' }}>Nhận định chung:</strong> {insights.verdict}
+                </div>
+              )}
+            </div>
+          )}
+
+          {Array.isArray(insights.suggestedQuestions) && insights.suggestedQuestions.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px', marginTop: '12px' }}>
+              {insights.suggestedQuestions.map((q, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleAskAI(q)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--glass-border)',
+                    background: 'var(--bg-primary)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>{q}</span>
+                  <ArrowUpRight size={12} />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   );
 };
-
-const insightsStyles = `
-  .uc-insights-skeleton {
-    border-radius: 12px;
-    border: 1px solid var(--glass-border);
-    background: var(--bg-primary);
-    padding: 22px;
-  }
-
-  .uc-insights-shimmer {
-    height: 60px;
-    border-radius: 8px;
-    background: var(--skeleton-base);
-  }
-
-  .uc-insights-card {
-    border-radius: 12px;
-    border: 1px solid var(--glass-border);
-    background: var(--bg-primary);
-    padding: 22px;
-  }
-
-  .uc-insights-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .uc-insights-heading-wrap {
-    min-width: 0;
-  }
-
-  .uc-insights-eyebrow-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-
-  .uc-insights-eyebrow {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #2454F4;
-    background: rgba(36, 84, 244, 0.1);
-    border: 1px solid rgba(36, 84, 244, 0.22);
-    padding: 3px 9px;
-    border-radius: 6px;
-  }
-
-  .uc-insights-metric {
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-  }
-
-  .uc-insights-headline {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--text-primary);
-    line-height: 1.4;
-    text-wrap: balance;
-  }
-
-  .uc-insights-toggle {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    border: 1px solid var(--glass-border);
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: border-color 140ms ease, color 140ms ease, transform 120ms ease;
-  }
-
-  .uc-insights-toggle:hover {
-    border-color: #2454F4;
-    color: #2454F4;
-  }
-
-  .uc-insights-toggle:active {
-    transform: scale(0.95);
-  }
-
-  .uc-insights-body {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--glass-border);
-  }
-
-  .uc-insights-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .uc-insights-col.is-left {
-    padding-right: 18px;
-    border-right: 1px solid var(--glass-border);
-  }
-
-  .uc-insights-col.is-right {
-    padding-left: 18px;
-  }
-
-  .uc-insights-col-title {
-    margin: 0 0 10px 0;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .uc-insights-marker {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .uc-insights-marker.is-pro {
-    background: rgba(16, 185, 129, 0.14);
-    color: #10b981;
-  }
-
-  .uc-insights-marker.is-con {
-    background: rgba(245, 158, 11, 0.14);
-    color: #f59e0b;
-  }
-
-  .uc-insights-list {
-    margin: 0;
-    padding-left: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    line-height: 1.55;
-    text-wrap: pretty;
-  }
-
-  .uc-insights-footer {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--glass-border);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .uc-insights-meta {
-    font-size: 13px;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-
-  .uc-insights-meta strong {
-    color: var(--text-primary);
-    font-weight: 700;
-  }
-
-  .uc-insights-chips {
-    margin-top: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .uc-insights-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--glass-border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, transform 120ms ease;
-  }
-
-  .uc-insights-chip:hover {
-    border-color: #2454F4;
-    color: #2454F4;
-  }
-
-  .uc-insights-chip:active {
-    transform: scale(0.97);
-  }
-
-  .uc-insights-error-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .uc-insights-error-copy {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .uc-insights-error-icon {
-    color: #f59e0b;
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-
-  .uc-insights-error-msg {
-    margin: 6px 0 0 0;
-    font-size: 13px;
-    color: var(--text-secondary);
-    line-height: 1.45;
-    text-wrap: pretty;
-  }
-
-  .uc-insights-retry-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--glass-border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: border-color 140ms ease, color 140ms ease, transform 120ms ease;
-  }
-
-  .uc-insights-retry-btn:hover {
-    border-color: #2454F4;
-    color: #2454F4;
-  }
-
-  .uc-insights-retry-btn:active {
-    transform: scale(0.96);
-  }
-
-  @media (max-width: 720px) {
-    .uc-insights-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .uc-insights-col.is-left {
-      padding-right: 0;
-      padding-bottom: 14px;
-      border-right: none;
-      border-bottom: 1px solid var(--glass-border);
-    }
-
-    .uc-insights-col.is-right {
-      padding-left: 0;
-      padding-top: 14px;
-    }
-  }
-`;
 
 export default AIProductInsights;

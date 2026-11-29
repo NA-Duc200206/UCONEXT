@@ -8,6 +8,9 @@ import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
 import FeaturedProductShowcase from '../components/FeaturedProductShowcase';
 import TrendingSpotlight from '../components/TrendingSpotlight';
+import ProductCard from '../components/ProductCard';
+import CountdownTimer from '../components/CountdownTimer';
+import VoucherCard from '../components/VoucherCard';
 import { ProductListSkeleton } from '../components/SkeletonLoader';
 import ScrollReveal from '../components/ScrollReveal';
 import {
@@ -20,6 +23,8 @@ import {
   Heart,
   Trash2,
   X,
+  Flame,
+  Ticket,
 } from 'lucide-react';
 import {
   formatVND,
@@ -489,15 +494,26 @@ const Home = () => {
   // Catalog state for "Explore All Products"
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(15);
 
-  // Fetch live categories and products from backend
+  // Promotions & Vouchers state
+  const [activeCampaigns, setActiveCampaigns] = useState([]);
+  const [activeCoupons, setActiveCoupons] = useState([]);
+  const [savingVoucherId, setSavingVoucherId] = useState(null);
+  const savedVoucherIds = useMemo(
+    () => new Set((user?.savedCoupons || []).map((id) => String(id))),
+    [user?.savedCoupons]
+  );
+
+  // Fetch live categories, products, campaigns and coupons from backend
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [catResult, prodResult] = await Promise.allSettled([
+        const [catResult, prodResult, campResult, coupResult] = await Promise.allSettled([
           api.categories.getAll(),
           api.products.getAll({ limit: 100 }),
+          api.campaigns?.getActive ? api.campaigns.getActive() : Promise.resolve({ campaigns: [] }),
+          api.coupons?.getActive ? api.coupons.getActive() : Promise.resolve({ coupons: [] }),
         ]);
         if (catResult.status === 'fulfilled') {
           setCategories(catResult.value?.categories || []);
@@ -509,12 +525,51 @@ const Home = () => {
         } else {
           console.error('Error fetching home products:', prodResult.reason?.message || prodResult.reason);
         }
+        if (campResult.status === 'fulfilled') {
+          setActiveCampaigns(campResult.value?.campaigns || []);
+        }
+        if (coupResult.status === 'fulfilled') {
+          const rawCoupons = coupResult.value;
+          setActiveCoupons(Array.isArray(rawCoupons) ? rawCoupons : rawCoupons?.coupons || []);
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchData();
   }, []);
+
+  const handleSaveHomeVoucher = async (coupon) => {
+    if (!user) {
+      showToast('Vui lòng đăng nhập để lưu mã giảm giá vào ví.', 'info');
+      return;
+    }
+    const cid = String(coupon._id || coupon.id);
+    setSavingVoucherId(cid);
+    try {
+      const res = await api.auth.saveVoucher(cid);
+      updateUser({ savedCoupons: res.savedCoupons });
+      showToast(`Đã lưu mã ${coupon.code} vào Kho voucher!`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Không thể lưu mã giảm giá.', 'error');
+    } finally {
+      setSavingVoucherId(null);
+    }
+  };
+
+  const handleRemoveHomeVoucher = async (coupon) => {
+    const cid = String(coupon._id || coupon.id);
+    setSavingVoucherId(cid);
+    try {
+      const res = await api.auth.removeVoucher(cid);
+      updateUser({ savedCoupons: res.savedCoupons });
+      showToast(`Đã bỏ lưu mã ${coupon.code}.`, 'info');
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật kho voucher.', 'error');
+    } finally {
+      setSavingVoucherId(null);
+    }
+  };
 
   const userPrefsKey = JSON.stringify(user?.preferredCategories || []);
 
@@ -906,24 +961,29 @@ const Home = () => {
         }
         .home-products-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 22px;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 16px;
         }
-        @media (max-width: 1120px) {
+        @media (max-width: 1279px) {
+          .home-products-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 1023px) {
           .home-categories-grid {
             grid-auto-columns: calc((100% - 32px) / 3);
           }
           .home-products-grid {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
-        @media (max-width: 820px) {
+        @media (max-width: 639px) {
           .home-categories-grid {
             grid-auto-columns: calc((100% - 16px) / 2);
           }
           .home-products-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
           }
           .trust-benefits-grid {
             grid-template-columns: repeat(2, 1fr) !important;
@@ -984,7 +1044,7 @@ const Home = () => {
                 fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
               }}
             >
-              Shop by Category
+              Mua sắm theo danh mục
             </h2>
 
             <Link
@@ -999,7 +1059,7 @@ const Home = () => {
                 fontSize: '13.5px',
               }}
             >
-              <span>All Categories</span>
+              <span>Tất cả danh mục</span>
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -1037,6 +1097,145 @@ const Home = () => {
           </button>
         </div>
       </section>
+
+      {/* 2B. Ongoing Flash Sale / Event & Claimable Vouchers */}
+      {(activeCampaigns.length > 0 || activeCoupons.length > 0) && (
+        <section
+          id="deals-strip"
+          className="home-section-pad"
+          style={{
+            padding: '20px 48px 24px 48px',
+            maxWidth: '1560px',
+            margin: '0 auto',
+            position: 'relative',
+            zIndex: 2,
+          }}
+        >
+          {activeCampaigns.length > 0 && (() => {
+            const leadCampaign = activeCampaigns[0];
+            const dealProducts =
+              Array.isArray(leadCampaign.featuredProducts) && leadCampaign.featuredProducts.length > 0
+                ? leadCampaign.featuredProducts.slice(0, 5)
+                : products.filter((p) => p.originalPrice && p.originalPrice > p.price).slice(0, 5);
+            return (
+              <div
+                style={{
+                  padding: '22px 24px',
+                  borderRadius: '20px',
+                  background: 'var(--glass-bg)',
+                  border: '1px solid var(--glass-border)',
+                  marginBottom: activeCoupons.length > 0 ? '20px' : 0,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '14px',
+                    flexWrap: 'wrap',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          background: leadCampaign.accentColor || '#ef4444',
+                          color: '#ffffff',
+                        }}
+                      >
+                        <Flame size={12} />
+                        <span>{leadCampaign.badgeText || 'FLASH SALE'}</span>
+                      </span>
+                      {leadCampaign.discountLabel && (
+                        <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#ef4444' }}>
+                          {leadCampaign.discountLabel}
+                        </span>
+                      )}
+                    </div>
+                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {leadCampaign.title}
+                    </h2>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <CountdownTimer endDate={leadCampaign.endDate} compact />
+                    <Link
+                      to="/deals"
+                      style={{
+                        color: '#2454F4',
+                        textDecoration: 'none',
+                        fontWeight: 700,
+                        fontSize: '13.5px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                    >
+                      <span>Xem tất cả ưu đãi</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </div>
+
+                {dealProducts.length > 0 && (
+                  <div className="home-products-grid">
+                    {dealProducts.map((prod) => (
+                      <ProductCard key={prod._id || prod.id} product={prod} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {activeCoupons.length > 0 && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                  <Ticket size={16} color="#2454F4" />
+                  <h3 style={{ margin: 0, fontSize: '16.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Mã giảm giá nổi bật hôm nay
+                  </h3>
+                </div>
+                <Link to="/deals" style={{ fontSize: '13px', fontWeight: 700, color: '#2454F4', textDecoration: 'none' }}>
+                  Kho ưu đãi →
+                </Link>
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                {activeCoupons.slice(0, 3).map((cp) => {
+                  const cid = String(cp._id || cp.id);
+                  return (
+                    <VoucherCard
+                      key={cid}
+                      coupon={cp}
+                      compact
+                      isSaved={savedVoucherIds.has(cid)}
+                      saving={savingVoucherId === cid}
+                      onSave={handleSaveHomeVoucher}
+                      onRemove={handleRemoveHomeVoucher}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 3. Featured Product Collections: "Trending Products" */}
       <section
