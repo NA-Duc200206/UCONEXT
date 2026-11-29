@@ -22,6 +22,7 @@ import uploadRoutes from './routes/uploadRoutes';
 import reviewRoutes from './routes/reviewRoutes';
 import wishlistRoutes from './routes/wishlistRoutes';
 import aiRoutes from './routes/aiRoutes';
+import campaignRoutes from './routes/campaignRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { getTrustedClientIp, globalLimiter, parseTrustProxyHops } from './middleware/rateLimits';
 
@@ -131,6 +132,7 @@ export function createApp(opts: CreateAppOptions = {}): Express {
   app.use('/api/reviews', reviewRoutes);
   app.use('/api/wishlist', wishlistRoutes);
   app.use('/api/ai', aiRoutes);
+  app.use('/api/campaigns', campaignRoutes);
 
   // Interactive OpenAPI 3.0 documentation (set ENABLE_API_DOCS=false to disable)
   const apiDocsDisabled = ['false', '0'].includes((process.env.ENABLE_API_DOCS || '').trim().toLowerCase());

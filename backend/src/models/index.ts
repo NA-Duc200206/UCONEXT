@@ -8,3 +8,4 @@ export * from './PaymentTransaction';
 export * from './AuditLog';
 export * from './Review';
 export * from './AIChatSession';
+export * from './Campaign';

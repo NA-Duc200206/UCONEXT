@@ -25,9 +25,43 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, 'Password must be at least 8 characters.').max(128, 'Password must be at most 128 characters.'),
 });
 
+const optionalPhoneSchema = z.preprocess(
+  (val) => (val === undefined ? undefined : String(val).trim()),
+  z
+    .string()
+    .refine((v) => v === '' || /^[0-9+\-\s()]{8,20}$/.test(v), {
+      message: 'Phone number must be 8-20 valid characters.',
+    })
+    .optional()
+);
+
+const optionalBirthDateSchema = z.preprocess(
+  (val) => {
+    if (val === undefined) return undefined;
+    if (val === '' || val === null) return null;
+    return val;
+  },
+  z
+    .coerce
+    .date()
+    .refine(
+      (d) => d.getTime() <= Date.now() && d.getUTCFullYear() >= 1900,
+      'Date of birth must be a valid past date.'
+    )
+    .nullable()
+    .optional()
+);
+
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
-  avatar: safeImageUrlSchema.optional(),
+  avatar: safeImageUrlSchema.optional().or(z.literal('')),
+  phone: optionalPhoneSchema,
+  dateOfBirth: optionalBirthDateSchema,
+  gender: z.enum(['male', 'female', 'other', 'prefer_not_to_say']).optional(),
+});
+
+export const couponIdParamSchema = z.object({
+  couponId: objectIdSchema,
 });
 
 export const changePasswordSchema = z.object({
