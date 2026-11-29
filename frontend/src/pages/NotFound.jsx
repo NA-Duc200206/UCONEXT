@@ -40,7 +40,7 @@ const NotFound = () => {
             marginBottom: '18px',
           }}
         >
-          404 ERROR
+          LỖI 404
         </div>
 
         <h1
@@ -52,7 +52,7 @@ const NotFound = () => {
             lineHeight: 1.2,
           }}
         >
-          Page not found
+          Không tìm thấy trang
         </h1>
 
         <p
@@ -63,7 +63,7 @@ const NotFound = () => {
             marginBottom: '28px',
           }}
         >
-          The page you are looking for does not exist or may have been moved.
+          Trang bạn đang tìm không tồn tại hoặc đã được di chuyển.
         </p>
 
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -82,7 +82,7 @@ const NotFound = () => {
               textDecoration: 'none',
             }}
           >
-            <ArrowLeft size={16} /> Back to Home
+            <ArrowLeft size={16} /> Về trang chủ
           </Link>
           <Link
             to="/products"
@@ -100,7 +100,7 @@ const NotFound = () => {
               textDecoration: 'none',
             }}
           >
-            <ShoppingBag size={16} /> Browse Shop
+            <ShoppingBag size={16} /> Khám phá cửa hàng
           </Link>
         </div>
       </div>

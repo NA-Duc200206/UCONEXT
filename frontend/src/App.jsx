@@ -22,6 +22,7 @@ import NotFound from './pages/NotFound';
 
 // Storefront, Auth & Admin Pages (Code-Split via React.lazy)
 const Shop = React.lazy(() => import('./pages/Shop'));
+const Deals = React.lazy(() => import('./pages/Deals'));
 const ProductDetail = React.lazy(() => import('./pages/ProductDetail'));
 const Cart = React.lazy(() => import('./pages/Cart'));
 const Login = React.lazy(() => import('./pages/Login'));
@@ -31,6 +32,11 @@ const ResetPassword = React.lazy(() => import('./pages/ResetPassword'));
 const MyOrders = React.lazy(() => import('./pages/MyOrders'));
 const Wishlist = React.lazy(() => import('./pages/Wishlist'));
 const Settings = React.lazy(() => import('./pages/Settings'));
+const Support = React.lazy(() => import('./pages/Support'));
+const About = React.lazy(() => import('./pages/About'));
+const Terms = React.lazy(() => import('./pages/Terms'));
+const Privacy = React.lazy(() => import('./pages/Privacy'));
+const Policies = React.lazy(() => import('./pages/Policies'));
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'));
 const AdminProducts = React.lazy(() => import('./pages/AdminProducts'));
 const AdminCategories = React.lazy(() => import('./pages/AdminCategories'));
@@ -52,7 +58,7 @@ const PageLoaderFallback = () => (
       letterSpacing: '0.04em',
     }}
   >
-    Loading...
+    Đang tải...
   </div>
 );
 
@@ -100,9 +106,15 @@ const AppContent = () => {
               <Routes location={location}>
                 <Route path="/" element={<Home />} />
                 <Route path="/products" element={<Shop />} />
+                <Route path="/deals" element={<Deals />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/payment-result" element={<PaymentResult />} />
+                <Route path="/support" element={<Support />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/policies" element={<Policies />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
