@@ -24,7 +24,7 @@ test.describe('Role-based access control', () => {
     await page.goto('/login');
     await page.locator('input[type="email"]').fill(email);
     await page.locator('input[type="password"]').fill(password);
-    await page.getByRole('button', { name: /sign in|log in/i }).click();
+    await page.getByRole('button', { name: /sign in|log in|đăng nhập/i }).click();
     await expect(page).not.toHaveURL(/\/login/);
 
     await page.goto('/admin');

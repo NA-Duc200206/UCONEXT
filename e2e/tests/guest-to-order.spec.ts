@@ -38,7 +38,9 @@ test.describe('Guest cart merge to COD checkout flow', () => {
     await page.locator('input[name="confirmPassword"]').fill('StrongPass123!');
     await page.locator('input[type="checkbox"]').check();
 
-    const submitBtn = page.getByRole('button', { name: /create account|sign up|register/i });
+    const submitBtn = page.getByRole('button', {
+      name: /create account|sign up|register|đăng ký/i,
+    });
     await expect(submitBtn).toBeEnabled();
     await submitBtn.click();
 

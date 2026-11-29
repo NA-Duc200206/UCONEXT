@@ -43,6 +43,8 @@ const AdminCategories = React.lazy(() => import('./pages/AdminCategories'));
 const AdminOrders = React.lazy(() => import('./pages/AdminOrders'));
 const AdminUsers = React.lazy(() => import('./pages/AdminUsers'));
 const AdminCoupons = React.lazy(() => import('./pages/AdminCoupons'));
+const AdminCampaigns = React.lazy(() => import('./pages/AdminCampaigns'));
+const AdminSupport = React.lazy(() => import('./pages/AdminSupport'));
 const AdminAuditLogs = React.lazy(() => import('./pages/AdminAuditLogs'));
 
 const PageLoaderFallback = () => (
@@ -130,6 +132,8 @@ const AppContent = () => {
                 <Route path="/admin/orders" element={<RouteGuard requireAdmin><AdminOrders /></RouteGuard>} />
                 <Route path="/admin/users" element={<RouteGuard requireAdmin><AdminUsers /></RouteGuard>} />
                 <Route path="/admin/coupons" element={<RouteGuard requireAdmin><AdminCoupons /></RouteGuard>} />
+                <Route path="/admin/campaigns" element={<RouteGuard requireAdmin><AdminCampaigns /></RouteGuard>} />
+                <Route path="/admin/support" element={<RouteGuard requireAdmin><AdminSupport /></RouteGuard>} />
                 <Route path="/admin/audit-logs" element={<RouteGuard requireAdmin><AdminAuditLogs /></RouteGuard>} />
 
                 <Route path="*" element={<NotFound />} />

@@ -44,6 +44,8 @@ const AdminProducts = () => {
   const [formData, setFormData] = useState({
     name: '',
     price: '',
+    originalPrice: '',
+    saleEndsAt: '',
     stock: '',
     categoryId: '',
     description: '',
@@ -144,6 +146,8 @@ const AdminProducts = () => {
     setFormData({
       name: '',
       price: '',
+      originalPrice: '',
+      saleEndsAt: '',
       stock: '',
       categoryId: firstCatId,
       description: '',
@@ -161,9 +165,16 @@ const AdminProducts = () => {
     const resolvedCatId = typeof rawCat === 'object' && rawCat !== null
       ? String(rawCat.id || rawCat._id || '')
       : String(rawCat || product.category?.id || product.category?._id || '');
+    const formattedSaleEnd = product.saleEndsAt
+      ? new Date(new Date(product.saleEndsAt).getTime() - new Date().getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16)
+      : '';
     setFormData({
       name: product.name,
       price: product.price.toString(),
+      originalPrice: product.originalPrice ? String(product.originalPrice) : '',
+      saleEndsAt: formattedSaleEnd,
       stock: product.stock.toString(),
       categoryId: resolvedCatId,
       description: product.description || '',
@@ -177,6 +188,13 @@ const AdminProducts = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const parsedPrice = parseFloat(formData.price);
+    const parsedOriginal = formData.originalPrice !== '' ? parseFloat(formData.originalPrice) : null;
+    if (parsedOriginal !== null && parsedOriginal <= parsedPrice) {
+      showToast('Giá gốc phải lớn hơn giá bán hiện tại.', 'error');
+      return;
+    }
+
     const colors = formData.colorsInput
       ? formData.colorsInput.split(',').map(s => s.trim()).filter(Boolean)
       : [];
@@ -186,7 +204,9 @@ const AdminProducts = () => {
 
     const payload = {
       name: formData.name,
-      price: parseFloat(formData.price),
+      price: parsedPrice,
+      originalPrice: parsedOriginal,
+      saleEndsAt: formData.saleEndsAt ? new Date(formData.saleEndsAt).toISOString() : null,
       stock: parseInt(formData.stock, 10),
       categoryId: formData.categoryId,
       description: formData.description,
@@ -197,15 +217,15 @@ const AdminProducts = () => {
     try {
       if (modalMode === 'add') {
         await api.products.create(payload);
-        showToast('Product added successfully!', 'success');
+        showToast('Đã thêm sản phẩm mới thành công!', 'success');
       } else {
         await api.products.update(editingId, payload);
-        showToast('Product updated successfully!', 'success');
+        showToast('Đã cập nhật sản phẩm thành công!', 'success');
       }
       setIsModalOpen(false);
       loadData();
     } catch (err) {
-      showToast(err.message || 'Failed to save product details.', 'error');
+      showToast(err.message || 'Không thể lưu thông tin sản phẩm.', 'error');
     }
   };
 
@@ -514,13 +534,13 @@ const AdminProducts = () => {
             </button>
 
             <h2 style={{ fontSize: '22px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '24px' }}>
-              {modalMode === 'add' ? 'Add New Product' : 'Edit Product'}
+              {modalMode === 'add' ? 'Thêm sản phẩm mới' : 'Chỉnh sửa sản phẩm'}
             </h2>
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               
               <div>
-                <label htmlFor="admin-prod-name" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Product Name *</label>
+                <label htmlFor="admin-prod-name" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Tên sản phẩm *</label>
                 <input
                   id="admin-prod-name"
                   type="text"
@@ -534,7 +554,7 @@ const AdminProducts = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
-                  <label htmlFor="admin-prod-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Price (VND) *</label>
+                  <label htmlFor="admin-prod-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Giá bán (VNĐ) *</label>
                   <input
                     id="admin-prod-price"
                     type="number"
@@ -546,7 +566,7 @@ const AdminProducts = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="admin-prod-stock" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Stock Quantity *</label>
+                  <label htmlFor="admin-prod-stock" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Số lượng tồn kho *</label>
                   <input
                     id="admin-prod-stock"
                     type="number"
@@ -555,6 +575,32 @@ const AdminProducts = () => {
                     onChange={handleInputChange}
                     className="glass-input"
                     required
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label htmlFor="admin-prod-orig-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Giá gốc trước giảm (VNĐ)</label>
+                  <input
+                    id="admin-prod-orig-price"
+                    type="number"
+                    name="originalPrice"
+                    placeholder="Để trống nếu không giảm giá"
+                    value={formData.originalPrice}
+                    onChange={handleInputChange}
+                    className="glass-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-prod-sale-end" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Kết thúc khuyến mại</label>
+                  <input
+                    id="admin-prod-sale-end"
+                    type="datetime-local"
+                    name="saleEndsAt"
+                    value={formData.saleEndsAt}
+                    onChange={handleInputChange}
+                    className="glass-input"
                   />
                 </div>
               </div>

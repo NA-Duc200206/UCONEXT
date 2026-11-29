@@ -6,19 +6,23 @@ import {
   FolderTree,
   ShoppingBag,
   Ticket,
+  Flame,
+  LifeBuoy,
   Users,
   ShieldCheck,
   ExternalLink,
 } from 'lucide-react';
 
 const ADMIN_LINKS = [
-  { to: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
-  { to: '/admin/products', label: 'Products', icon: Package },
-  { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-  { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
-  { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
-  { to: '/admin/users', label: 'Users', icon: Users },
-  { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
+  { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, exact: true },
+  { to: '/admin/products', label: 'Sản phẩm', icon: Package },
+  { to: '/admin/categories', label: 'Danh mục', icon: FolderTree },
+  { to: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag },
+  { to: '/admin/coupons', label: 'Mã giảm giá', icon: Ticket },
+  { to: '/admin/campaigns', label: 'Sự kiện', icon: Flame },
+  { to: '/admin/support', label: 'Hỗ trợ CSKH', icon: LifeBuoy },
+  { to: '/admin/users', label: 'Người dùng', icon: Users },
+  { to: '/admin/audit-logs', label: 'Nhật ký', icon: ShieldCheck },
 ];
 
 const AdminNav = () => {
@@ -26,7 +30,7 @@ const AdminNav = () => {
 
   return (
     <nav
-      aria-label="Admin portal navigation"
+      aria-label="Điều hướng cổng quản trị"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -55,7 +59,7 @@ const AdminNav = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '7px',
-                padding: '8px 14px',
+                padding: '8px 13px',
                 borderRadius: '10px',
                 fontSize: '13px',
                 fontWeight: isActive ? 700 : 600,
@@ -86,7 +90,7 @@ const AdminNav = () => {
           color: 'var(--text-muted)',
         }}
       >
-        <span>Storefront</span>
+        <span>Xem cửa hàng</span>
         <ExternalLink size={13} />
       </Link>
     </nav>
