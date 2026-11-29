@@ -318,7 +318,7 @@ const AuthBrandPanel = () => {
             fontFamily: '"Inter", sans-serif',
           }}
         >
-          UCONEXT IDENTITY
+          TÀI KHOẢN UCONEXT
         </span>
         <span
           style={{
@@ -411,7 +411,7 @@ const AuthBrandPanel = () => {
             fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
           }}
         >
-          Connected living. Smarter choices.
+          Mua sắm thông minh. Kết nối phong cách sống.
         </p>
       </motion.div>
     </div>

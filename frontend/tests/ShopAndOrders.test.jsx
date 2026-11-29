@@ -137,7 +137,7 @@ describe('Regression guards: Shop pagination stability & MyOrders toast refetch 
     await waitFor(() => expect(screen.getByText('Catalog Item Page 1')).toBeInTheDocument());
 
     // Advance to page 2 via Load More Products
-    fireEvent.click(screen.getByRole('button', { name: /Load More Products/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Xem thêm sản phẩm/i }));
     await waitFor(() => expect(screen.getByText('Catalog Item Page 2')).toBeInTheDocument());
     expect(mockGetProducts).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
 
@@ -150,5 +150,20 @@ describe('Regression guards: Shop pagination stability & MyOrders toast refetch 
       .slice(callsBeforeUpdate)
       .filter((call) => call[0]?.page === 1);
     expect(resetToPage1Calls).toHaveLength(0);
+  });
+
+  it('renders horizontal ShopFilterBar without fixed sidebar and shows removable search chip', async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/products?search=laptop']}>
+        <ToastProvider>
+          <Shop />
+        </ToastProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByText('Catalog Item Page 1')).toBeInTheDocument());
+    expect(container.querySelector('aside.shop-sidebar')).toBeNull();
+    expect(screen.getByText('Tìm kiếm: "laptop"')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /đang giảm giá/i })).toBeInTheDocument();
   });
 });
