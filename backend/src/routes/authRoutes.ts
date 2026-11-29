@@ -13,6 +13,7 @@ import {
   changePasswordSchema,
   updatePreferencesSchema,
   updateUserRoleSchema,
+  couponIdParamSchema,
 } from '../schemas/auth';
 import { syncCartSchema } from '../schemas/cart';
 import { addAddressSchema, updateAddressSchema, addressIdParamSchema } from '../schemas/address';
@@ -41,6 +42,9 @@ router.delete('/addresses/:addressId', authenticateToken, validate({ params: add
 router.get('/recently-viewed', authenticateToken, authController.getRecentlyViewed);
 router.post('/recently-viewed/:productId', authenticateToken, validate({ params: productIdParamSchema }), authController.recordRecentlyViewed);
 router.delete('/recently-viewed', authenticateToken, authController.clearRecentlyViewed);
+router.get('/vouchers', authenticateToken, authController.getSavedVouchers);
+router.post('/vouchers/:couponId', authenticateToken, validate({ params: couponIdParamSchema }), authController.saveVoucher);
+router.delete('/vouchers/:couponId', authenticateToken, validate({ params: couponIdParamSchema }), authController.removeSavedVoucher);
 
 // Admin User Management
 router.get('/users', authenticateToken, isAdmin, authController.getAllUsers);

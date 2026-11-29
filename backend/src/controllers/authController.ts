@@ -314,5 +314,40 @@ export const authController = {
     } catch (error: any) {
       return sendSafeError(res, error, 500);
     }
+  },
+
+  async getSavedVouchers(req: any, res: Response) {
+    try {
+      const vouchers = await authService.getSavedVouchers(req.user._id.toString());
+      return res.status(200).json({ vouchers });
+    } catch (error: any) {
+      return sendSafeError(res, error, 500);
+    }
+  },
+
+  async saveVoucher(req: any, res: Response) {
+    try {
+      const couponId = req.params.couponId as string;
+      const savedCoupons = await authService.saveVoucher(req.user._id.toString(), couponId);
+      return res.status(200).json({
+        message: 'Voucher saved successfully.',
+        savedCoupons,
+      });
+    } catch (error: any) {
+      return sendSafeError(res, error, 500);
+    }
+  },
+
+  async removeSavedVoucher(req: any, res: Response) {
+    try {
+      const couponId = req.params.couponId as string;
+      const savedCoupons = await authService.removeSavedVoucher(req.user._id.toString(), couponId);
+      return res.status(200).json({
+        message: 'Voucher removed from wallet.',
+        savedCoupons,
+      });
+    } catch (error: any) {
+      return sendSafeError(res, error, 500);
+    }
   }
 };

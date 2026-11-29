@@ -4,6 +4,8 @@ import { Category } from '../models/Category';
 import { Product } from '../models/Product';
 import { Order } from '../models/Order';
 import { Coupon } from '../models/Coupon';
+import { Campaign } from '../models/Campaign';
+import { backfillAllProductRatings } from '../scripts/backfillRatings';
 import {
   buildLargeSeedCatalog,
   buildExtendedTemplates,
@@ -728,6 +730,82 @@ export const seedDatabase = async () => {
       );
     }
     console.log('✔ Ensured default coupons (UCONEXT10, WELCOME50K, VIP200K)');
+
+    // 6. Seed One-Time Demo Discounts & Default Campaigns (Dev / Explicit Prod Seed only)
+    const allowProdSeed = ['true', '1'].includes((process.env.ALLOW_PROD_SEED || '').trim().toLowerCase());
+    if (!isProduction || allowProdSeed) {
+      const existingCampaignCount = await Campaign.countDocuments();
+      if (existingCampaignCount === 0) {
+        const discountedProducts = await Product.find({
+          isDeleted: { $ne: true },
+          stock: { $gt: 0 },
+          originalPrice: { $exists: false },
+        })
+          .sort({ createdAt: -1 })
+          .limit(18)
+          .lean();
+
+        const saleEndsAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+        const discountRates = [0.15, 0.2, 0.25, 0.3, 0.35];
+
+        if (discountedProducts.length > 0) {
+          const ops = discountedProducts.map((prod: any, idx: number) => {
+            const rate = discountRates[idx % discountRates.length];
+            const originalPrice = Math.round((prod.price / (1 - rate)) / 10000) * 10000;
+            return {
+              updateOne: {
+                filter: { _id: prod._id, originalPrice: { $exists: false } },
+                update: {
+                  $set: {
+                    originalPrice: Math.max(originalPrice, prod.price + 50000),
+                    saleEndsAt,
+                  },
+                },
+              },
+            };
+          });
+          await Product.bulkWrite(ops, { ordered: false });
+        }
+
+        const featuredIds = discountedProducts.slice(0, 10).map((p: any) => p._id);
+        await Campaign.insertMany([
+          {
+            title: 'Flash Sale Công Nghệ & Thời Trang',
+            slug: 'flash-sale-cong-nghe-thoi-trang',
+            subtitle: 'Ưu đãi giới hạn lên đến 35% cho các sản phẩm bán chạy nhất tuần này.',
+            badgeText: 'FLASH SALE',
+            accentColor: '#2454F4',
+            startDate: new Date(now.getTime() - 60 * 60 * 1000),
+            endDate: saleEndsAt,
+            discountLabel: 'Giảm đến 35%',
+            linkedCouponCode: 'UCONEXT10',
+            featuredProductIds: featuredIds,
+            isActive: true,
+            priority: 10,
+            isDeleted: false,
+          },
+          {
+            title: 'Ưu Đãi Thành Viên Mới UCONEXT',
+            slug: 'uu-dai-thanh-vien-moi-uconext',
+            subtitle: 'Lưu ngay mã WELCOME50K để giảm trực tiếp 50.000₫ cho đơn hàng đầu tiên từ 500.000₫.',
+            badgeText: 'ƯU ĐÃI ĐỘC QUYỀN',
+            accentColor: '#0EA5E9',
+            startDate: new Date(now.getTime() - 60 * 60 * 1000),
+            endDate: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+            discountLabel: 'Giảm 50.000₫',
+            linkedCouponCode: 'WELCOME50K',
+            featuredProductIds: featuredIds.slice(0, 5),
+            isActive: true,
+            priority: 5,
+            isDeleted: false,
+          },
+        ]);
+        console.log('✔ Seeded default promotional campaigns and demo sale discounts');
+      }
+    }
+
+    // 7. Idempotent backfill for denormalized product ratings
+    await backfillAllProductRatings();
   } catch (err: any) {
     console.error('❌ Database seeding error:', err.message);
   }
