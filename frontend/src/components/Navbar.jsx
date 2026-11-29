@@ -6,9 +6,24 @@ import { useTheme } from '../context/ThemeContext';
 import { useWishlist } from '../context/WishlistContext';
 import { api } from '../services/api';
 import {
-  ShoppingBag, Sun, Moon,
-  Search, Heart, Menu, X, ChevronDown, ArrowUpRight, Package,
-  Settings, Trash2, Shield
+  ShoppingBag,
+  Sun,
+  Moon,
+  Search,
+  Heart,
+  Menu,
+  X,
+  ChevronDown,
+  ArrowUpRight,
+  Package,
+  Settings,
+  Trash2,
+  Shield,
+  Ticket,
+  LifeBuoy,
+  LogOut,
+  Flame,
+  Clock,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GlowLogo from './GlowLogo';
@@ -20,41 +35,28 @@ import {
   handleImageError,
 } from '../utils/formatters';
 
-const CATEGORY_META = {
-  Electronics: {
-    title: 'Smart Technology',
-    fallbackPath: '/products?search=tech',
-  },
-  Fashion: {
-    title: 'Fashion',
-    fallbackPath: '/products?search=fashion',
-  },
-  Cosmetics: {
-    title: 'Beauty',
-    fallbackPath: '/products?search=beauty',
-  },
-  Accessories: {
-    title: 'Watches',
-    fallbackPath: '/products?search=accessories',
-  },
-  'Home & Living': {
-    title: 'Home Living',
-    fallbackPath: '/products?search=living',
-  },
-};
+const RECENT_SEARCH_KEY = 'uconext_recent_searches';
 
-const DEFAULT_CATEGORY_LIST = Object.entries(CATEGORY_META).map(([rawName, meta]) => ({
-  rawName,
-  image: getCategoryEditorialImage(rawName),
-  ...meta,
-  path: meta.fallbackPath,
-}));
+function loadRecentSearches() {
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCH_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
 
-const TABS = [
-  { path: '/', label: 'Home' },
-  { path: '/products', label: 'Shop' },
-  { label: 'Categories', mega: 'categories' }
-];
+function saveRecentSearch(term) {
+  const clean = String(term || '').trim();
+  if (!clean) return;
+  try {
+    const prev = loadRecentSearches().filter((t) => t.toLowerCase() !== clean.toLowerCase());
+    localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify([clean, ...prev].slice(0, 5)));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const Navbar = () => {
   const { user, logout, isAdmin } = useAuth();
@@ -68,27 +70,31 @@ const Navbar = () => {
   const [activeMega, setActiveMega] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return params.get('search') || '';
+  });
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
+  const [recentSearches, setRecentSearches] = useState(() => loadRecentSearches());
+
   const [cartBump, setCartBump] = useState(false);
   const [categories, setCategories] = useState([]);
-  const [categoryCounts, setCategoryCounts] = useState({});
-  const megaMenuTimeout = useRef(null);
-  const desktopNavRef = useRef(null);
-  const searchInputRef = useRef(null);
 
-  useEffect(() => {
-    if (searchOpen) {
-      searchInputRef.current?.focus();
-    }
-  }, [searchOpen]);
+  const megaMenuTimeout = useRef(null);
+  const searchBoxRef = useRef(null);
+  const accountMenuRef = useRef(null);
 
   const cartCount = getCartItemsCount();
   const prevCartCountRef = useRef(cartCount);
-  const hasCategoryParam = useMemo(
-    () => new URLSearchParams(location.search).has('categoryId'),
-    [location.search]
-  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const urlSearch = params.get('search') || '';
+    setSearchQuery(urlSearch);
+  }, [location.search]);
 
   useEffect(() => {
     let isMounted = true;
@@ -96,16 +102,9 @@ const Navbar = () => {
       try {
         const catRes = await api.categories.getAll();
         if (!isMounted) return;
-        const cats = catRes.categories || [];
-        const counts = {};
-        cats.forEach((c) => {
-          const cid = String(c._id || c.id || '');
-          if (cid) counts[cid] = Number(c.productCount) || 0;
-        });
-        setCategories(cats);
-        setCategoryCounts(counts);
-      } catch (err) {
-        console.error('Failed to load nav categories:', err.message);
+        setCategories(catRes?.categories || []);
+      } catch {
+        // Fallback silently
       }
     };
     loadNavCategories();
@@ -114,939 +113,314 @@ const Navbar = () => {
     };
   }, []);
 
-  const navCategories = useMemo(() => {
-    if (!categories.length) return DEFAULT_CATEGORY_LIST;
-    return categories.map((cat) => {
-      const id = String(cat._id || cat.id);
-      const meta = CATEGORY_META[cat.name] || {
-        title: translateCategoryName(cat.name),
-      };
-      return {
-        id,
-        rawName: cat.name,
-        image: getCategoryEditorialImage(cat.name),
-        title: meta.title,
-        path: `/products?categoryId=${id}`,
-        count: categoryCounts[id] ?? null,
-      };
-    });
-  }, [categories, categoryCounts]);
-
-  // Close mega menu on navigation or outside click
   useEffect(() => {
-    setActiveMega(null);
-  }, [location.pathname, location.search]);
-
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (desktopNavRef.current && !desktopNavRef.current.contains(e.target)) {
-        setActiveMega(null);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
     if (cartCount > prevCartCountRef.current) {
       setCartBump(true);
-      const timer = setTimeout(() => setCartBump(false), 600);
+      const t = setTimeout(() => setCartBump(false), 450);
       prevCartCountRef.current = cartCount;
-      return () => clearTimeout(timer);
+      return () => clearTimeout(t);
     }
     prevCartCountRef.current = cartCount;
+    return undefined;
   }, [cartCount]);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const handleClickOutside = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSearchFocused(false);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setSearchFocused(false);
+        setAccountOpen(false);
+        setActiveMega(null);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
-  const handleLogout = () => {
-    logout();
+  // Live search suggestions (debounced)
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!searchFocused || trimmed.length < 2) {
+      setSuggestions([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.products.getAll({ search: trimmed, limit: 5 });
+        if (!cancelled) {
+          setSuggestions(res?.products || []);
+        }
+      } catch {
+        if (!cancelled) setSuggestions([]);
+      }
+    }, 240);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, searchFocused]);
+
+  const navCategories = useMemo(() => {
+    return categories.map((cat) => {
+      const id = String(cat._id || cat.id);
+      return {
+        id,
+        rawName: cat.name,
+        title: translateCategoryName(cat.name),
+        count: Number(cat.productCount) || 0,
+        image: getCategoryEditorialImage(cat.name),
+        path: `/products?categoryId=${encodeURIComponent(id)}`,
+      };
+    });
+  }, [categories]);
+
+  const handleSearchSubmit = (e, overrideTerm) => {
+    if (e) e.preventDefault();
+    const term = String(overrideTerm !== undefined ? overrideTerm : searchQuery).trim();
+    setSearchFocused(false);
+    setMobileOpen(false);
+    if (term) {
+      saveRecentSearch(term);
+      setRecentSearches(loadRecentSearches());
+      navigate(`/products?search=${encodeURIComponent(term)}`);
+    } else {
+      navigate('/products');
+    }
+  };
+
+  const handleLogout = async () => {
+    setAccountOpen(false);
+    setMobileOpen(false);
+    await logout();
     navigate('/');
   };
 
-  const isActive = (tab) => {
-    if (tab.mega === 'categories') {
-      return activeMega === 'categories' || (location.pathname.startsWith('/products') && hasCategoryParam);
-    }
-    if (tab.path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(tab.path) && !hasCategoryParam;
-  };
-
-  const handleMegaEnter = (mega) => {
+  const openMega = () => {
     if (megaMenuTimeout.current) clearTimeout(megaMenuTimeout.current);
-    setActiveMega(mega);
+    setActiveMega('categories');
   };
 
-  const handleMegaLeave = () => {
-    megaMenuTimeout.current = setTimeout(() => {
-      setActiveMega(null);
-    }, 180);
+  const scheduleCloseMega = () => {
+    megaMenuTimeout.current = setTimeout(() => setActiveMega(null), 150);
   };
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-    setSearchOpen(false);
-  };
-
-  const renderMegaMenu = () => {
-    if (!activeMega) return null;
-    return (
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 8 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          onMouseEnter={() => handleMegaEnter(activeMega)}
-          onMouseLeave={handleMegaLeave}
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: '840px',
-            background: isDark ? 'rgba(18, 20, 29, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-            backdropFilter: 'blur(30px)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: '20px',
-            padding: '24px',
-            marginTop: '10px',
-            boxShadow: isDark ? '0 24px 50px rgba(0,0,0,0.5)' : '0 20px 40px rgba(15,23,42,0.1)',
-            zIndex: 1000
-          }}
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(navCategories.length, 1), 5)}, 1fr)`, gap: '12px' }}>
-            {navCategories.map((cat, i) => (
-              <Link
-                key={cat.id || i}
-                to={cat.path}
-                onClick={() => setActiveMega(null)}
-                className="mega-editorial-card"
-                style={{
-                  padding: '8px',
-                  background: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc',
-                  borderRadius: '12px',
-                  border: '1px solid var(--glass-border)',
-                  textAlign: 'left',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  transition: 'border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = 'rgba(36, 84, 244, 0.5)';
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  const img = e.currentTarget.querySelector('img');
-                  if (img) img.style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--glass-border)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  const img = e.currentTarget.querySelector('img');
-                  if (img) img.style.transform = 'scale(1)';
-                }}
-              >
-                <div style={{
-                  width: '100%',
-                  aspectRatio: '16 / 10',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                  marginBottom: '8px',
-                  background: isDark ? '#121624' : '#e2e8f0',
-                }}>
-                  <img
-                    src={cat.image}
-                    alt={cat.title}
-                    onError={handleImageError}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      display: 'block',
-                      transition: 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
-                    }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', padding: '0 2px 2px 2px' }}>
-                  <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)', margin: 0, lineHeight: '1.25' }}>
-                    {cat.title}
-                  </h4>
-                  <ArrowUpRight size={14} strokeWidth={1.75} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    );
-  };
-
-  const renderDropdown = (type) => {
-    if (activeDropdown !== type) return null;
-    
-    let content = null;
-    if (type === 'cart') {
-      content = (
-        <div style={{ width: '340px', padding: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)', margin: 0 }}>
-              Shopping Cart ({getCartItemsCount()})
-            </h3>
-          </div>
-          {cart.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)', fontSize: '13px' }}>
-              Your shopping cart is empty.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '280px', overflowY: 'auto' }}>
-              {cart.map((item, i) => (
-                <div key={i} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <img src={item.image} alt={item.name} style={{ width: '52px', height: '52px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)', margin: '0 0 2px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {item.name}
-                    </h4>
-                    <div style={{ fontSize: '12px', color: '#2454F4', fontWeight: '700' }}>
-                      {formatVND(item.price)} × {item.quantity}
-                    </div>
-                  </div>
-                  <button 
-                    onClick={() => removeFromCart(item.productId, item.color, item.size)} 
-                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
-                    title="Remove"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          {cart.length > 0 && (
-            <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--glass-border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px', fontWeight: '700', color: 'var(--text-primary)', fontSize: '14px' }}>
-                <span>Subtotal:</span>
-                <span style={{ color: '#2454F4', fontWeight: '800' }}>{formatVND(getCartTotal())}</span>
-              </div>
-              <Link 
-                to="/cart" 
-                onClick={() => setActiveDropdown(null)}
-                style={{ 
-                  display: 'block', 
-                  textAlign: 'center', 
-                  padding: '11px', 
-                  background: '#2454F4', 
-                  color: 'white', 
-                  borderRadius: '10px', 
-                  fontWeight: '700', 
-                  fontSize: '13px',
-                  textDecoration: 'none' 
-                }}
-              >
-                View Cart
-              </Link>
-            </div>
-          )}
-        </div>
-      );
-    } else if (type === 'wishlist') {
-      content = (
-        <div style={{ width: '340px', padding: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)', margin: 0 }}>
-              Wishlist ({wishlistCount})
-            </h3>
-          </div>
-          {!user ? (
-            <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-muted)', fontSize: '13px' }}>
-              <p style={{ margin: '0 0 12px' }}>Sign in to view your saved items.</p>
-              <Link
-                to="/login"
-                onClick={() => setActiveDropdown(null)}
-                style={{
-                  display: 'inline-block',
-                  padding: '8px 18px',
-                  background: '#2454F4',
-                  color: 'white',
-                  borderRadius: '8px',
-                  fontWeight: '700',
-                  fontSize: '12.5px',
-                  textDecoration: 'none'
-                }}
-              >
-                Sign In
-              </Link>
-            </div>
-          ) : wishlistProducts.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)', fontSize: '13px' }}>
-              Your wishlist is empty.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '280px', overflowY: 'auto' }}>
-              {wishlistProducts.map((item) => {
-                const pid = String(item._id || item.id);
-                return (
-                  <div key={pid} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                    <Link
-                      to={`/product/${pid}`}
-                      onClick={() => setActiveDropdown(null)}
-                      style={{ flexShrink: 0 }}
-                    >
-                      <img
-                        src={getSafeImageUrl(item.image)}
-                        alt={item.name}
-                        onError={handleImageError}
-                        style={{ width: '52px', height: '52px', borderRadius: '10px', objectFit: 'cover', display: 'block' }}
-                      />
-                    </Link>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link
-                        to={`/product/${pid}`}
-                        onClick={() => setActiveDropdown(null)}
-                        style={{
-                          display: 'block',
-                          fontSize: '13px',
-                          fontWeight: '700',
-                          color: 'var(--text-primary)',
-                          margin: '0 0 2px 0',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          textDecoration: 'none'
-                        }}
-                      >
-                        {item.name}
-                      </Link>
-                      <div style={{ fontSize: '12px', color: '#2454F4', fontWeight: '700' }}>
-                        {formatVND(item.price)}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => removeFromWishlist(pid)}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
-                      title="Remove from wishlist"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {user && (
-            <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--glass-border)' }}>
-              <Link
-                to="/wishlist"
-                onClick={() => setActiveDropdown(null)}
-                style={{
-                  display: 'block',
-                  textAlign: 'center',
-                  padding: '11px',
-                  background: '#2454F4',
-                  color: 'white',
-                  borderRadius: '10px',
-                  fontWeight: '700',
-                  fontSize: '13px',
-                  textDecoration: 'none'
-                }}
-              >
-                View Full Wishlist
-              </Link>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, y: 10, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 8, scale: 0.96 }}
-          transition={{ duration: 0.15 }}
-          onMouseEnter={() => setActiveDropdown(type)}
-          onMouseLeave={() => setActiveDropdown(null)}
-          style={{
-            position: 'absolute',
-            top: '100%',
-            right: 0,
-            background: isDark ? 'rgba(18, 20, 29, 0.96)' : '#ffffff',
-            backdropFilter: 'blur(25px)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: '16px',
-            marginTop: '8px',
-            boxShadow: isDark ? '0 16px 36px rgba(0,0,0,0.45)' : '0 14px 32px rgba(15,23,42,0.1)',
-            zIndex: 1000
-          }}
-        >
-          {content}
-        </motion.div>
-      </AnimatePresence>
-    );
-  };
+  const showSearchPopover = searchFocused && (suggestions.length > 0 || recentSearches.length > 0);
 
   return (
     <>
-      <style>{`
-        .nav-tab {
-          color: var(--text-secondary);
-          text-decoration: none;
-          font-size: 15px;
-          font-weight: 600;
-          font-family: inherit;
-          padding: 10px 18px;
-          border-radius: 10px;
-          border: none;
-          background: transparent;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: color 0.2s ease, background-color 0.2s ease;
-          white-space: nowrap;
-          position: relative;
-        }
-        .nav-tab.nav-tab-active {
-          color: var(--text-primary);
-        }
-        .nav-tab:hover {
-          color: var(--text-primary);
-          background: ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'};
-        }
-        .dropdown-item:hover {
-          background: ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'};
-          color: var(--text-primary) !important;
-        }
-        @media (max-width: 992px) {
-          .desktop-nav { display: none !important; }
-          .mobile-toggle { display: flex !important; }
-        }
-        .mobile-toggle { display: none; }
-      `}</style>
-
-      <nav 
-        className={`glass-nav ${scrolled ? 'scrolled' : ''}`} 
-        style={{ 
-          height: '66px',
-          padding: '0 48px', 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center',
-          background: isDark ? 'rgba(10, 11, 16, 0.84)' : 'rgba(255, 255, 255, 0.9)',
+      <header
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 90,
+          width: '100%',
+          background: scrolled
+            ? isDark
+              ? 'rgba(10, 15, 29, 0.92)'
+              : 'rgba(255, 255, 255, 0.94)'
+            : 'var(--bg-primary)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderBottom: '1px solid var(--glass-border)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          position: 'sticky', 
-          top: 0, 
-          zIndex: 999, 
-          transition: 'background 0.3s ease, border-color 0.3s ease'
+          transition: 'background-color 0.25s ease, box-shadow 0.25s ease',
+          boxShadow: scrolled ? '0 8px 24px -12px rgba(15, 23, 42, 0.14)' : 'none',
         }}
       >
-        <div style={{ width: '100%', maxWidth: '1560px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {/* Brand Logo & Wordmark */}
-        <GlowLogo size={34} fontSize="25px" />
-
-        {/* Desktop Tabs */}
         <div
-          ref={desktopNavRef}
-          className="desktop-nav"
-          style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}
+          className="uc-nav-inner"
+          style={{
+            maxWidth: '1440px',
+            margin: '0 auto',
+            height: '66px',
+            padding: '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '18px',
+          }}
         >
-          {TABS.map((tab, idx) => {
-            const tabActive = isActive(tab);
-            const isMegaOpen = tab.mega && activeMega === tab.mega;
-            return (
-              <div
-                key={idx}
-                onMouseEnter={() => (tab.mega ? handleMegaEnter(tab.mega) : handleMegaLeave())}
-                onMouseLeave={() => (tab.mega ? handleMegaLeave() : null)}
-                style={{ position: 'relative' }}
-              >
-                {tab.mega ? (
-                  <button
-                    type="button"
-                    aria-expanded={Boolean(isMegaOpen)}
-                    aria-haspopup="true"
-                    onClick={() => setActiveMega((prev) => (prev === tab.mega ? null : tab.mega))}
-                    className={`nav-tab ${tabActive ? 'nav-tab-active' : ''}`}
-                    style={{
-                      background: isMegaOpen
-                        ? isDark
-                          ? 'rgba(36, 84, 244, 0.14)'
-                          : 'rgba(36, 84, 244, 0.08)'
-                        : undefined,
-                      color: isMegaOpen ? '#2454F4' : undefined,
-                    }}
-                  >
-                    <span>{tab.label}</span>
-                    <ChevronDown
-                      size={15}
-                      style={{
-                        transform: isMegaOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                      }}
-                    />
-                    {tabActive && !isMegaOpen && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        style={{
-                          position: 'absolute',
-                          bottom: '-2px',
-                          left: '18px',
-                          right: '18px',
-                          height: '2px',
-                          background: '#2454F4',
-                          borderRadius: '2px',
-                        }}
-                      />
-                    )}
-                  </button>
-                ) : (
-                  <Link to={tab.path} className={`nav-tab ${tabActive ? 'nav-tab-active' : ''}`}>
-                    {tab.label}
-                    {tabActive && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        style={{
-                          position: 'absolute',
-                          bottom: '-2px',
-                          left: '18px',
-                          right: '18px',
-                          height: '2px',
-                          background: '#2454F4',
-                          borderRadius: '2px',
-                        }}
-                      />
-                    )}
-                  </Link>
-                )}
-              </div>
-            );
-          })}
-          {renderMegaMenu()}
-        </div>
+          {/* Left: Logo + Navigation Links */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
+            <GlowLogo size={26} fontSize="19px" to="/" />
 
-        {/* Right Actions & Utilities */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {/* Search Toggle / Form */}
-          <div style={{ position: 'relative' }}>
-            {searchOpen ? (
-              <form onSubmit={handleSearchSubmit} style={{ display: 'flex', alignItems: 'center' }}>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search products..."
-                  aria-label="Search products"
-                  style={{
-                    width: '220px',
-                    padding: '8px 32px 8px 12px',
-                    borderRadius: '10px',
-                    border: '1px solid #2454F4',
-                    background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)',
-                    color: 'var(--text-primary)',
-                    fontSize: '13px',
-                    outline: 'none'
-                  }}
-                  onBlur={() => {
-                    if (!searchQuery) setSearchOpen(false);
-                  }}
-                />
+            <nav className="uc-desktop-links" aria-label="Điều hướng chính" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Link
+                to="/products"
+                className={`uc-nav-link ${location.pathname === '/products' ? 'is-active' : ''}`}
+              >
+                Cửa hàng
+              </Link>
+              <Link
+                to="/deals"
+                className={`uc-nav-link uc-nav-deal ${location.pathname === '/deals' ? 'is-active' : ''}`}
+              >
+                <Flame size={14} />
+                <span>Ưu đãi</span>
+              </Link>
+              <div
+                style={{ position: 'relative' }}
+                onMouseEnter={openMega}
+                onMouseLeave={scheduleCloseMega}
+              >
                 <button
                   type="button"
-                  onClick={() => setSearchOpen(false)}
+                  onClick={() => setActiveMega((prev) => (prev ? null : 'categories'))}
+                  className={`uc-nav-link ${activeMega === 'categories' ? 'is-active' : ''}`}
+                  aria-expanded={activeMega === 'categories'}
+                >
+                  <span>Danh mục</span>
+                  <ChevronDown size={14} />
+                </button>
+              </div>
+              <Link
+                to="/support"
+                className={`uc-nav-link ${location.pathname === '/support' ? 'is-active' : ''}`}
+              >
+                Hỗ trợ
+              </Link>
+            </nav>
+          </div>
+
+          {/* Center: Always-Visible Search Bar */}
+          <div
+            ref={searchBoxRef}
+            className="uc-nav-search-wrap"
+            style={{
+              flex: 1,
+              maxWidth: '460px',
+              margin: '0 auto',
+              position: 'relative',
+            }}
+          >
+            <form onSubmit={handleSearchSubmit} role="search" style={{ position: 'relative' }}>
+              <Search
+                size={16}
+                style={{
+                  position: 'absolute',
+                  left: '13px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--text-muted)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm sản phẩm, thương hiệu, danh mục..."
+                aria-label="Tìm kiếm sản phẩm"
+                style={{
+                  width: '100%',
+                  height: '40px',
+                  padding: '0 36px 0 38px',
+                  borderRadius: '999px',
+                  border: `1px solid ${searchFocused ? '#2454F4' : 'var(--glass-border)'}`,
+                  background: 'var(--bg-secondary)',
+                  color: 'var(--text-primary)',
+                  fontSize: '13.5px',
+                  outline: 'none',
+                  transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+                  boxShadow: searchFocused ? '0 0 0 3px rgba(36, 84, 244, 0.14)' : 'none',
+                }}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSuggestions([]);
+                  }}
+                  aria-label="Xóa từ khóa tìm kiếm"
                   style={{
                     position: 'absolute',
-                    right: '6px',
-                    background: 'transparent',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '50%',
                     border: 'none',
+                    background: 'transparent',
                     color: 'var(--text-muted)',
-                    cursor: 'pointer'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
                   }}
                 >
-                  <X size={15} />
+                  <X size={14} />
                 </button>
-              </form>
-            ) : (
-              <button
-                onClick={() => setSearchOpen(true)}
+              )}
+            </form>
+
+            {/* Search Suggestions & Recent Popover */}
+            {showSearchPopover && (
+              <div
                 style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'transparent',
-                  border: '1px solid transparent',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'color 0.2s ease, background-color 0.2s ease'
-                }}
-                title="Search"
-                onMouseEnter={e => {
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                  e.currentTarget.style.background = 'transparent';
-                }}
-              >
-                <Search size={17} />
-              </button>
-            )}
-          </div>
-
-          {/* Theme Toggle (Sun / Moon) */}
-          <button
-            onClick={toggleTheme}
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              background: 'transparent',
-              border: '1px solid transparent',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'color 0.2s ease, background-color 0.2s ease'
-            }}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            onMouseEnter={e => {
-              e.currentTarget.style.color = 'var(--text-primary)';
-              e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.color = 'var(--text-secondary)';
-              e.currentTarget.style.background = 'transparent';
-            }}
-          >
-            {isDark ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-
-          {/* Wishlist Icon & Dropdown */}
-          <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('wishlist')} onMouseLeave={() => setActiveDropdown(null)}>
-            <Link
-              to="/wishlist"
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: 'transparent',
-                border: '1px solid transparent',
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                position: 'relative',
-                transition: 'color 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-              title="Wishlist"
-              onMouseEnter={e => {
-                e.currentTarget.style.color = '#ef4444';
-                e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.color = 'var(--text-secondary)';
-                e.currentTarget.style.background = 'transparent';
-              }}
-            >
-              <Heart size={17} />
-              {wishlistCount > 0 && (
-                <span style={{
                   position: 'absolute',
-                  top: '1px',
-                  right: '1px',
-                  background: 'var(--color-error)',
-                  color: 'white',
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  borderRadius: '50%',
-                  width: '15px',
-                  height: '15px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                  {wishlistCount}
-                </span>
-              )}
-            </Link>
-            {renderDropdown('wishlist')}
-          </div>
-
-          {/* Cart Icon & Dropdown */}
-          <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('cart')} onMouseLeave={() => setActiveDropdown(null)}>
-            <Link
-              to="/cart"
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: cartBump ? 'rgba(36, 84, 244, 0.14)' : 'transparent',
-                border: cartBump ? '1px solid rgba(36, 84, 244, 0.45)' : '1px solid transparent',
-                color: cartBump ? 'var(--brand)' : 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                position: 'relative',
-                transform: cartBump ? 'scale(1.14)' : 'scale(1)',
-                transition: 'color 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-              title="Shopping Cart"
-              onMouseEnter={e => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.color = cartBump ? '#2454F4' : 'var(--text-secondary)';
-                e.currentTarget.style.background = cartBump ? 'rgba(36, 84, 244, 0.14)' : 'transparent';
-              }}
-            >
-              <ShoppingBag size={17} />
-              {cartCount > 0 && (
-                <span style={{
-                  position: 'absolute',
-                  top: '1px',
-                  right: '1px',
-                  background: cartBump ? 'var(--color-success)' : 'var(--brand)',
-                  color: 'white',
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  borderRadius: '50%',
-                  width: '15px',
-                  height: '15px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transform: cartBump ? 'scale(1.22)' : 'scale(1)',
-                  transition: 'background-color 0.25s ease, transform 0.25s ease'
-                }}>
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-            {renderDropdown('cart')}
-          </div>
-
-          {/* User Auth Info / Buttons */}
-          {user?.role === 'admin' && (
-            <Link
-              to="/admin"
-              className="desktop-nav"
-              style={{
-                padding: '6px 12px',
-                borderRadius: '999px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                textDecoration: 'none',
-                color: '#2454F4',
-                background: isDark ? 'rgba(36, 84, 244, 0.16)' : 'rgba(36, 84, 244, 0.08)',
-                border: '1px solid rgba(36, 84, 244, 0.3)',
-              }}
-            >
-              Admin
-            </Link>
-          )}
-          {user ? (
-            <Link
-              to="/settings"
-              title="Personal Account"
-              style={{
-                marginLeft: '4px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '3px 10px 3px 4px',
-                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: '999px',
-                cursor: 'pointer',
-                textDecoration: 'none'
-              }}
-            >
-              <div style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '50%',
-                overflow: 'hidden',
-                background: '#2454F4',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'white',
-                fontWeight: '800',
-                fontSize: '12px',
-                flexShrink: 0
-              }}>
-                {user.avatar ? (
-                  <img
-                    src={getSafeImageUrl(user.avatar)}
-                    alt={user.name || 'User'}
-                    onError={handleImageError}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
-                ) : (
-                  user.name ? user.name.charAt(0).toUpperCase() : 'U'
-                )}
-              </div>
-              <span className="desktop-nav" style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)', maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user.name}
-              </span>
-            </Link>
-          ) : (
-            <div className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '6px' }}>
-              <Link 
-                to="/login" 
-                style={{ 
-                  padding: '8px 14px', 
-                  fontSize: '13.5px', 
-                  fontWeight: '600', 
-                  color: 'var(--text-primary)', 
-                  textDecoration: 'none', 
-                  borderRadius: '10px',
-                  transition: 'background 0.2s ease'
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-              >
-                Sign In
-              </Link>
-              <Link 
-                to="/register" 
-                style={{ 
-                  padding: '8px 18px', 
-                  fontSize: '13.5px', 
-                  fontWeight: '600', 
-                  background: '#2454F4', 
-                  color: 'white', 
-                  textDecoration: 'none', 
-                  borderRadius: '10px',
-                  boxShadow: '0 4px 12px rgba(36, 84, 244, 0.25)',
-                  transition: 'background 0.2s ease, transform 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = '#1b3ec8';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = '#2454F4';
-                  e.currentTarget.style.transform = 'translateY(0)';
+                  top: 'calc(100% + 8px)',
+                  left: 0,
+                  right: 0,
+                  borderRadius: '16px',
+                  background: 'var(--bg-primary)',
+                  border: '1px solid var(--glass-border)',
+                  boxShadow: '0 20px 44px -12px rgba(15, 23, 42, 0.22)',
+                  padding: '10px',
+                  zIndex: 120,
                 }}
               >
-                Sign Up
-              </Link>
-            </div>
-          )}
-
-          {/* Mobile Drawer Toggle */}
-          <button 
-            className="mobile-toggle" 
-            onClick={() => setMobileOpen(true)} 
-            style={{ 
-              background: 'transparent', 
-              border: 'none', 
-              color: 'var(--text-primary)', 
-              cursor: 'pointer',
-              padding: '6px'
-            }}
-          >
-            <Menu size={22} />
-          </button>
-        </div>
-
-        {/* Mobile Fullscreen Drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, x: '100%' }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: '100%' }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              style={{
-                position: 'fixed',
-                top: 0,
-                right: 0,
-                width: '85vw',
-                maxWidth: '380px',
-                height: '100vh',
-                background: isDark ? '#0a0b10' : '#ffffff',
-                borderLeft: '1px solid var(--glass-border)',
-                zIndex: 9999,
-                overflowY: 'auto',
-                boxShadow: '-10px 0 30px rgba(0,0,0,0.5)',
-                padding: '24px'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                <GlowLogo size={32} fontSize="22px" onClick={() => setMobileOpen(false)} />
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer' }}
-                >
-                  <X size={24} />
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-                {TABS.filter((tab) => tab.path).map((tab, i) => (
-                  <Link 
-                    key={i} 
-                    to={tab.path} 
-                    onClick={() => setMobileOpen(false)} 
-                    style={{ 
-                      fontSize: '17px', 
-                      fontWeight: '700', 
-                      color: 'var(--text-primary)', 
-                      textDecoration: 'none',
-                      padding: '8px 0',
-                      borderBottom: '1px solid var(--glass-border)'
-                    }}
-                  >
-                    {tab.label}
-                  </Link>
-                ))}
-              </div>
-
-              <div style={{ marginBottom: '32px' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', color: '#2454F4', letterSpacing: '0.08em', marginBottom: '12px' }}>
-                  Product Categories
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {navCategories.map((cat, i) => (
-                    <Link
-                      key={cat.id || i}
-                      to={cat.path}
-                      onClick={() => setMobileOpen(false)}
+                {suggestions.length > 0 ? (
+                  <div>
+                    <div
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '10px',
-                        fontSize: '14px',
-                        fontWeight: '600',
-                        color: 'var(--text-secondary)',
-                        textDecoration: 'none',
-                        padding: '6px 0'
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        color: 'var(--text-muted)',
+                        padding: '4px 8px 6px',
                       }}
                     >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      Gợi ý sản phẩm
+                    </div>
+                    {suggestions.map((item) => (
+                      <Link
+                        key={item._id || item.id}
+                        to={`/product/${item._id || item.id}`}
+                        onClick={() => setSearchFocused(false)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '7px 8px',
+                          borderRadius: '10px',
+                          textDecoration: 'none',
+                          color: 'var(--text-primary)',
+                        }}
+                        className="uc-dropdown-item"
+                      >
                         <img
-                          src={cat.image}
-                          alt={cat.title}
+                          src={getSafeImageUrl(item.image)}
+                          alt={item.name}
                           onError={handleImageError}
                           style={{
                             width: '36px',
@@ -1054,137 +428,789 @@ const Navbar = () => {
                             borderRadius: '8px',
                             objectFit: 'cover',
                             flexShrink: 0,
-                            background: isDark ? '#141a2e' : '#e2e8f0',
                           }}
                         />
-                        <span>{cat.title}</span>
-                      </span>
-                      {cat.count !== null && (
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {cat.count}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                {!user ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <Link 
-                      to="/login" 
-                      onClick={() => setMobileOpen(false)} 
-                      style={{ 
-                        padding: '12px', 
-                        background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)', 
-                        borderRadius: '10px', 
-                        textAlign: 'center', 
-                        fontWeight: '700', 
-                        color: 'var(--text-primary)', 
-                        textDecoration: 'none' 
-                      }}
-                    >
-                      Sign In
-                    </Link>
-                    <Link 
-                      to="/register" 
-                      onClick={() => setMobileOpen(false)} 
-                      style={{ 
-                        padding: '12px', 
-                        background: '#2454F4', 
-                        borderRadius: '10px', 
-                        textAlign: 'center', 
-                        fontWeight: '700', 
-                        color: 'white', 
-                        textDecoration: 'none' 
-                      }}
-                    >
-                      Create Account
-                    </Link>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            {item.name}
+                          </div>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#2454F4' }}>
+                            {formatVND(item.price)}
+                          </div>
+                        </div>
+                        <ArrowUpRight size={14} color="var(--text-muted)" />
+                      </Link>
+                    ))}
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <Link
-                      to="/settings"
-                      onClick={() => setMobileOpen(false)}
+                  <div>
+                    <div
                       style={{
                         display: 'flex',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
-                        gap: '10px',
-                        padding: '10px',
-                        background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-                        borderRadius: '10px',
-                        textDecoration: 'none'
+                        padding: '4px 8px 6px',
                       }}
                     >
-                      <div style={{
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '50%',
-                        overflow: 'hidden',
-                        background: '#2454F4',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white',
-                        fontWeight: '800',
-                        fontSize: '13px',
-                        flexShrink: 0
-                      }}>
-                        {user.avatar ? (
-                          <img
-                            src={getSafeImageUrl(user.avatar)}
-                            alt={user.name || 'User'}
-                            onError={handleImageError}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                          />
-                        ) : (
-                          user.name ? user.name.charAt(0).toUpperCase() : 'U'
-                        )}
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        Tìm kiếm gần đây
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          localStorage.removeItem(RECENT_SEARCH_KEY);
+                          setRecentSearches([]);
+                        }}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'var(--text-muted)',
+                          fontSize: '11.5px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => handleSearchSubmit(null, term)}
+                        className="uc-dropdown-item"
+                        style={{
+                          width: '100%',
+                          border: 'none',
+                          background: 'transparent',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '7px 8px',
+                          borderRadius: '8px',
+                          color: 'var(--text-primary)',
+                          fontSize: '13px',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Clock size={13} color="var(--text-muted)" />
+                        <span>{term}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Utilities & Account Dropdown */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              title={isDark ? 'Giao diện sáng' : 'Giao diện tối'}
+              className="uc-icon-btn"
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+
+            {/* Wishlist */}
+            <div
+              style={{ position: 'relative' }}
+              onMouseEnter={() => setActiveDropdown('wishlist')}
+              onMouseLeave={() => setActiveDropdown(null)}
+            >
+              <Link to="/wishlist" className="uc-icon-btn" title="Danh sách yêu thích" aria-label="Danh sách yêu thích">
+                <Heart size={17} />
+                {wishlistCount > 0 && (
+                  <span className="uc-badge" style={{ background: '#ef4444' }}>
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+
+              {activeDropdown === 'wishlist' && (
+                <div className="uc-popover-panel" style={{ width: '320px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
+                    Yêu thích ({wishlistCount})
+                  </div>
+                  {!user ? (
+                    <div style={{ textAlign: 'center', padding: '16px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+                      <p style={{ margin: '0 0 10px' }}>Đăng nhập để xem sản phẩm đã lưu.</p>
+                      <Link
+                        to="/login"
+                        onClick={() => setActiveDropdown(null)}
+                        style={{
+                          display: 'inline-block',
+                          padding: '7px 16px',
+                          borderRadius: '8px',
+                          background: '#2454F4',
+                          color: '#fff',
+                          textDecoration: 'none',
+                          fontWeight: 700,
+                          fontSize: '12.5px',
+                        }}
+                      >
+                        Đăng nhập
+                      </Link>
+                    </div>
+                  ) : wishlistProducts.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '18px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+                      Chưa có sản phẩm yêu thích nào.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '240px', overflowY: 'auto' }}>
+                      {wishlistProducts.map((item) => {
+                        const pid = String(item._id || item.id);
+                        return (
+                          <div key={pid} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                            <img
+                              src={getSafeImageUrl(item.image)}
+                              alt={item.name}
+                              onError={handleImageError}
+                              style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }}
+                            />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <Link
+                                to={`/product/${pid}`}
+                                onClick={() => setActiveDropdown(null)}
+                                style={{
+                                  display: 'block',
+                                  fontSize: '12.5px',
+                                  fontWeight: 700,
+                                  color: 'var(--text-primary)',
+                                  textDecoration: 'none',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.name}
+                              </Link>
+                              <div style={{ fontSize: '12px', color: '#2454F4', fontWeight: 700 }}>
+                                {formatVND(item.price)}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFromWishlist(pid)}
+                              aria-label="Xóa khỏi yêu thích"
+                              style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {user && (
+                    <Link
+                      to="/wishlist"
+                      onClick={() => setActiveDropdown(null)}
+                      style={{
+                        display: 'block',
+                        marginTop: '12px',
+                        textAlign: 'center',
+                        padding: '9px',
+                        borderRadius: '10px',
+                        background: 'var(--bg-secondary)',
+                        color: 'var(--text-primary)',
+                        fontWeight: 700,
+                        fontSize: '12.5px',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Xem tất cả yêu thích
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Cart */}
+            <div
+              style={{ position: 'relative' }}
+              onMouseEnter={() => setActiveDropdown('cart')}
+              onMouseLeave={() => setActiveDropdown(null)}
+            >
+              <Link
+                to="/cart"
+                className="uc-icon-btn"
+                title="Giỏ hàng"
+                aria-label="Giỏ hàng"
+                style={{
+                  transform: cartBump ? 'scale(1.12)' : 'scale(1)',
+                  color: cartBump ? '#2454F4' : undefined,
+                }}
+              >
+                <ShoppingBag size={17} />
+                {cartCount > 0 && (
+                  <span className="uc-badge" style={{ background: cartBump ? '#10b981' : '#2454F4' }}>
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+
+              {activeDropdown === 'cart' && (
+                <div className="uc-popover-panel" style={{ width: '320px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
+                    Giỏ hàng ({cartCount})
+                  </div>
+                  {cart.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '18px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+                      Giỏ hàng của bạn đang trống.
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '240px', overflowY: 'auto' }}>
+                        {cart.map((item, i) => (
+                          <div key={`${item.productId}-${i}`} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                            <img
+                              src={getSafeImageUrl(item.image)}
+                              alt={item.name}
+                              onError={handleImageError}
+                              style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }}
+                            />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div
+                                style={{
+                                  fontSize: '12.5px',
+                                  fontWeight: 700,
+                                  color: 'var(--text-primary)',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.name}
+                              </div>
+                              <div style={{ fontSize: '12px', color: '#2454F4', fontWeight: 700 }}>
+                                {formatVND(item.price)} × {item.quantity}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(item.productId, item.color, item.size)}
+                              aria-label="Xóa sản phẩm"
+                              style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-primary)' }}>{user.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</div>
+                      <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--glass-border)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '13.5px', fontWeight: 700 }}>
+                          <span>Tạm tính:</span>
+                          <span style={{ color: '#2454F4' }}>{formatVND(getCartTotal())}</span>
+                        </div>
+                        <Link
+                          to="/cart"
+                          onClick={() => setActiveDropdown(null)}
+                          style={{
+                            display: 'block',
+                            textAlign: 'center',
+                            padding: '9px',
+                            borderRadius: '10px',
+                            background: '#2454F4',
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '13px',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          Xem giỏ hàng &amp; Thanh toán
+                        </Link>
                       </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Auth / Desktop Account Dropdown */}
+            {user ? (
+              <div ref={accountMenuRef} className="uc-desktop-auth" style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  aria-label="Menu tài khoản"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    padding: '3px 10px 3px 4px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--glass-border)',
+                    background: 'var(--bg-secondary)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      overflow: 'hidden',
+                      background: '#2454F4',
+                      color: '#fff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {user.avatar ? (
+                      <img
+                        src={getSafeImageUrl(user.avatar)}
+                        alt={user.name || 'Người dùng'}
+                        onError={handleImageError}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      (user.name || 'U').charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      maxWidth: '96px',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {user.name?.split(' ').slice(-1)[0] || 'Tài khoản'}
+                  </span>
+                  <ChevronDown size={13} color="var(--text-muted)" />
+                </button>
+
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    className="uc-popover-panel"
+                    style={{ width: '230px', padding: '8px' }}
+                  >
+                    <div
+                      style={{
+                        padding: '8px 10px 10px',
+                        borderBottom: '1px solid var(--glass-border)',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {user.name}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                        {user.email}
+                      </div>
+                    </div>
+
+                    <Link to="/settings" onClick={() => setAccountOpen(false)} className="uc-account-item" role="menuitem">
+                      <Settings size={15} />
+                      <span>Hồ sơ cá nhân</span>
                     </Link>
-                    <Link to="/settings" onClick={() => setMobileOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', color: 'var(--text-primary)', textDecoration: 'none', fontWeight: '600', fontSize: '14px' }}>
-                      <Settings size={15} /> Account & Preferences
+                    <Link to="/orders" onClick={() => setAccountOpen(false)} className="uc-account-item" role="menuitem">
+                      <Package size={15} />
+                      <span>Đơn hàng của tôi</span>
                     </Link>
-                    <Link to="/orders" onClick={() => setMobileOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', color: 'var(--text-primary)', textDecoration: 'none', fontWeight: '600', fontSize: '14px' }}>
-                      <Package size={15} strokeWidth={1.75} /> My Orders
+                    <Link to="/settings?tab=vouchers" onClick={() => setAccountOpen(false)} className="uc-account-item" role="menuitem">
+                      <Ticket size={15} />
+                      <span>Kho voucher</span>
                     </Link>
-                    <Link to="/wishlist" onClick={() => setMobileOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', color: 'var(--text-primary)', textDecoration: 'none', fontWeight: '600', fontSize: '14px' }}>
-                      <Heart size={15} /> My Wishlist
+                    <Link to="/settings?tab=support" onClick={() => setAccountOpen(false)} className="uc-account-item" role="menuitem">
+                      <LifeBuoy size={15} />
+                      <span>Phiếu hỗ trợ</span>
                     </Link>
-                    {isAdmin && (
-                      <Link to="/admin" onClick={() => setMobileOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', color: '#2454F4', textDecoration: 'none', fontWeight: '700', fontSize: '14px' }}>
-                        <Shield size={15} /> Admin Dashboard
+                    <Link to="/wishlist" onClick={() => setAccountOpen(false)} className="uc-account-item" role="menuitem">
+                      <Heart size={15} />
+                      <span>Sản phẩm yêu thích</span>
+                    </Link>
+
+                    {(isAdmin || user.role === 'admin') && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setAccountOpen(false)}
+                        className="uc-account-item"
+                        style={{ color: '#2454F4', fontWeight: 700 }}
+                        role="menuitem"
+                      >
+                        <Shield size={15} />
+                        <span>Cổng quản trị (Admin)</span>
                       </Link>
                     )}
-                    <button 
-                      onClick={() => { handleLogout(); setMobileOpen(false); }} 
-                      style={{ 
-                        padding: '12px', 
-                        background: 'rgba(239, 68, 68, 0.1)', 
-                        color: '#ef4444', 
-                        border: 'none', 
-                        borderRadius: '10px', 
-                        fontSize: '14px', 
-                        fontWeight: '700', 
-                        cursor: 'pointer' 
+
+                    <div style={{ borderTop: '1px solid var(--glass-border)', margin: '6px 0' }} />
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="uc-account-item"
+                      style={{ width: '100%', border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
+                      role="menuitem"
+                    >
+                      <LogOut size={15} />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="uc-desktop-auth" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '4px' }}>
+                <Link
+                  to="/login"
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: 'var(--text-primary)',
+                    textDecoration: 'none',
+                    padding: '7px 12px',
+                    borderRadius: '10px',
+                  }}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  to="/register"
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    background: '#2454F4',
+                    textDecoration: 'none',
+                    padding: '8px 15px',
+                    borderRadius: '10px',
+                  }}
+                >
+                  Đăng ký
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile menu toggle */}
+            <button
+              type="button"
+              className="uc-mobile-trigger uc-icon-btn"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Mở menu điều hướng"
+            >
+              {mobileOpen ? <X size={19} /> : <Menu size={19} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mega Menu Categories */}
+        <AnimatePresence>
+          {activeMega === 'categories' && navCategories.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+              onMouseEnter={openMega}
+              onMouseLeave={scheduleCloseMega}
+              style={{
+                position: 'absolute',
+                top: '66px',
+                left: 0,
+                right: 0,
+                background: 'var(--bg-primary)',
+                borderBottom: '1px solid var(--glass-border)',
+                boxShadow: '0 24px 48px -18px rgba(15, 23, 42, 0.2)',
+                zIndex: 85,
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: '1440px',
+                  margin: '0 auto',
+                  padding: '20px 24px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
+                  gap: '10px',
+                }}
+              >
+                {navCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={cat.path}
+                    onClick={() => setActiveMega(null)}
+                    className="uc-dropdown-item"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '8px 10px',
+                      borderRadius: '12px',
+                      textDecoration: 'none',
+                      color: 'var(--text-primary)',
+                      border: '1px solid transparent',
+                    }}
+                  >
+                    <img
+                      src={cat.image}
+                      alt={cat.title}
+                      style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {cat.title}
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {cat.count} sản phẩm
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Drawer */}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{
+                borderTop: '1px solid var(--glass-border)',
+                background: 'var(--bg-primary)',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ padding: '14px 18px 20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <form onSubmit={handleSearchSubmit} style={{ position: 'relative', marginBottom: '6px' }}>
+                  <Search
+                    size={15}
+                    style={{
+                      position: 'absolute',
+                      left: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: 'var(--text-muted)',
+                    }}
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm kiếm sản phẩm..."
+                    style={{
+                      width: '100%',
+                      height: '38px',
+                      padding: '0 14px 0 36px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--glass-border)',
+                      background: 'var(--bg-secondary)',
+                      color: 'var(--text-primary)',
+                      fontSize: '13.5px',
+                    }}
+                  />
+                </form>
+
+                <Link to="/" onClick={() => setMobileOpen(false)} className="uc-account-item">Trang chủ</Link>
+                <Link to="/products" onClick={() => setMobileOpen(false)} className="uc-account-item">Cửa hàng</Link>
+                <Link to="/deals" onClick={() => setMobileOpen(false)} className="uc-account-item">Ưu đãi &amp; Flash Sale</Link>
+                <Link to="/support" onClick={() => setMobileOpen(false)} className="uc-account-item">Chăm sóc khách hàng</Link>
+                <Link to="/about" onClick={() => setMobileOpen(false)} className="uc-account-item">Về UCONEXT</Link>
+
+                {user ? (
+                  <>
+                    <div style={{ borderTop: '1px solid var(--glass-border)', margin: '4px 0' }} />
+                    <Link to="/settings" onClick={() => setMobileOpen(false)} className="uc-account-item">
+                      <Settings size={15} />
+                      <span>Hồ sơ cá nhân</span>
+                    </Link>
+                    <Link to="/orders" onClick={() => setMobileOpen(false)} className="uc-account-item">
+                      <Package size={15} />
+                      <span>Đơn hàng của tôi</span>
+                    </Link>
+                    <Link to="/settings?tab=vouchers" onClick={() => setMobileOpen(false)} className="uc-account-item">
+                      <Ticket size={15} />
+                      <span>Kho voucher</span>
+                    </Link>
+                    {(isAdmin || user.role === 'admin') && (
+                      <Link to="/admin" onClick={() => setMobileOpen(false)} className="uc-account-item" style={{ color: '#2454F4' }}>
+                        <Shield size={15} />
+                        <span>Cổng quản trị</span>
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="uc-account-item"
+                      style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', textAlign: 'left' }}
+                    >
+                      <LogOut size={15} />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileOpen(false)}
+                      style={{
+                        textAlign: 'center',
+                        padding: '9px',
+                        borderRadius: '10px',
+                        border: '1px solid var(--glass-border)',
+                        color: 'var(--text-primary)',
+                        textDecoration: 'none',
+                        fontWeight: 700,
+                        fontSize: '13px',
                       }}
                     >
-                      Sign Out
-                    </button>
+                      Đăng nhập
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setMobileOpen(false)}
+                      style={{
+                        textAlign: 'center',
+                        padding: '9px',
+                        borderRadius: '10px',
+                        background: '#2454F4',
+                        color: '#fff',
+                        textDecoration: 'none',
+                        fontWeight: 700,
+                        fontSize: '13px',
+                      }}
+                    >
+                      Đăng ký
+                    </Link>
                   </div>
                 )}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-        </div>
-      </nav>
+
+        <style>{`
+          .uc-nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease;
+          }
+          .uc-nav-link:hover, .uc-nav-link.is-active {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+          }
+          .uc-nav-deal {
+            color: #ef4444;
+          }
+          .uc-nav-deal:hover, .uc-nav-deal.is-active {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.08);
+          }
+          .uc-icon-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+          }
+          .uc-icon-btn:hover {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+          }
+          .uc-badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            min-width: 15px;
+            height: 15px;
+            padding: 0 4px;
+            border-radius: 999px;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .uc-popover-panel {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            border-radius: 16px;
+            background: var(--bg-primary);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22);
+            padding: 16px;
+            z-index: 120;
+          }
+          .uc-account-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: background-color 0.15s ease;
+          }
+          .uc-account-item:hover, .uc-dropdown-item:hover {
+            background: var(--bg-secondary);
+          }
+          .uc-mobile-trigger {
+            display: none;
+          }
+          @media (max-width: 980px) {
+            .uc-desktop-links { display: none !important; }
+            .uc-desktop-auth { display: none !important; }
+            .uc-mobile-trigger { display: inline-flex !important; }
+          }
+          @media (max-width: 640px) {
+            .uc-nav-search-wrap { display: none !important; }
+            .uc-nav-inner { padding: 0 14px !important; }
+          }
+        `}</style>
+      </header>
     </>
   );
 };
