@@ -9,6 +9,10 @@ export interface IProduct extends Document {
   name: string;
   slug: string;
   price: number;
+  originalPrice?: number;
+  saleEndsAt?: Date | null;
+  ratingAverage: number;
+  reviewCount: number;
   stock: number;
   description?: string;
   image?: string;
@@ -28,6 +32,10 @@ const ProductSchema = new Schema<IProduct>({
   name: { type: String, required: true, trim: true },
   slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
   price: { type: Number, required: true, min: 0 },
+  originalPrice: { type: Number, min: 0 },
+  saleEndsAt: { type: Date, default: null },
+  ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+  reviewCount: { type: Number, default: 0, min: 0 },
   stock: { type: Number, required: true, min: 0, default: 0 },
   description: { type: String },
   image: { type: String },
@@ -42,6 +50,8 @@ ProductSchema.index({ isDeleted: 1, categoryId: 1, price: 1 });
 ProductSchema.index({ isDeleted: 1, categoryId: 1, createdAt: -1 });
 ProductSchema.index({ isDeleted: 1, createdAt: -1 });
 ProductSchema.index({ isDeleted: 1, stock: 1 });
+ProductSchema.index({ isDeleted: 1, ratingAverage: -1 });
+ProductSchema.index({ isDeleted: 1, saleEndsAt: 1 });
 ProductSchema.index({ name: 1 });
 ProductSchema.index({ name: 'text', description: 'text' });
 

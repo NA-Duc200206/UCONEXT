@@ -5,6 +5,7 @@ import { emitOrderEvent } from '../config/socket';
 import { emailService } from './emailService';
 import { couponService } from './couponService';
 import { cacheService } from '../utils/cache';
+import { getEffectiveProductPrice } from '../utils/pricing';
 import { auditService } from './auditService';
 import { getVnpayConfig } from '../config/env';
 import { assertTransition, isRestockedStatus, OrderStatus } from './orderTransitions';
@@ -152,11 +153,12 @@ export const orderService = {
       }
 
       let subtotal = 0;
+      const pricingNow = new Date();
       const orderItems = items.map((item) => {
         const pid = String(item.productId).trim();
         const product = productMap.get(pid)!;
         const itemQuantity = Number(item.quantity);
-        const itemPrice = product.price;
+        const itemPrice = getEffectiveProductPrice(product, pricingNow).price;
         subtotal += itemPrice * itemQuantity;
 
         return {
