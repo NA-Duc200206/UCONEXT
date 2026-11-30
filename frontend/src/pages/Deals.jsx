@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Flame, Ticket, ChevronRight, Sparkles, ArrowRight } from 'lucide-react';
+import { Ticket, ChevronRight, ArrowRight } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -137,9 +137,8 @@ const Deals = () => {
       {/* Active Campaigns */}
       {campaigns.length > 0 && (
         <section style={{ marginBottom: '40px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '18px' }}>
-            <Sparkles size={16} color="var(--text-muted)" />
-            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
+          <div style={{ marginBottom: '18px' }}>
+            <h2 className="uc-deals-live-heading">
               Chương trình đang diễn ra
             </h2>
           </div>
@@ -278,6 +277,38 @@ const Deals = () => {
       </section>
 
       <style>{`
+        .uc-deals-live-heading {
+          margin: 0;
+          display: inline-block;
+          font-size: 21px;
+          font-weight: 700;
+          line-height: 1.3;
+          background: linear-gradient(
+            90deg,
+            var(--text-primary) 0%,
+            var(--text-primary) 36%,
+            #2454F4 50%,
+            var(--text-primary) 64%,
+            var(--text-primary) 100%
+          );
+          background-size: 220% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          color: var(--text-primary);
+          animation: ucDealsTextSweep 3.8s ease-in-out infinite;
+        }
+        @keyframes ucDealsTextSweep {
+          0%, 100% { background-position: 100% center; }
+          50% { background-position: 0% center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .uc-deals-live-heading {
+            animation: none;
+            background: none;
+            -webkit-text-fill-color: var(--text-primary);
+          }
+        }
         .uc-deals-grid-5 {
           display: grid;
           grid-template-columns: repeat(5, minmax(0, 1fr));
