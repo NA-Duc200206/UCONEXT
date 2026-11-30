@@ -1,14 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  SlidersHorizontal,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Star,
-  Tag,
-  PackageCheck,
-} from 'lucide-react';
+import { SlidersHorizontal, ChevronDown, X } from 'lucide-react';
 import { formatVND, translateCategoryName } from '../utils/formatters';
 
 const PRICE_PRESETS = [
@@ -52,7 +43,6 @@ const ShopFilterBar = ({
   const [draftMin, setDraftMin] = useState(minPrice || '');
   const [draftMax, setDraftMax] = useState(maxPrice || '');
   const barRef = useRef(null);
-  const railRef = useRef(null);
 
   useEffect(() => {
     setDraftMin(minPrice || '');
@@ -78,10 +68,6 @@ const ShopFilterBar = ({
       document.removeEventListener('keydown', onKey);
     };
   }, []);
-
-  const scrollRail = (delta) => {
-    railRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
-  };
 
   const activeChips = [];
   if (searchTerm) {
@@ -146,65 +132,40 @@ const ShopFilterBar = ({
         zIndex: 40,
         background: 'var(--bg-primary)',
         borderBottom: '1px solid var(--glass-border)',
-        padding: '12px 0 14px',
-        marginBottom: '20px',
+        padding: '4px 0 14px',
+        marginBottom: '24px',
       }}
     >
-      {/* Row 1: Scrollable Category Rail */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+      {/* Row 1: Flat Underline Category Tabs */}
+      <div className="sf-category-rail" role="tablist" aria-label="Danh mục sản phẩm">
         <button
           type="button"
-          onClick={() => scrollRail(-260)}
-          aria-label="Cuộn danh mục sang trái"
-          className="sf-rail-arrow"
+          role="tab"
+          aria-selected={selectedCategory === 'all'}
+          onClick={() => onSelectCategory('all')}
+          className={`sf-cat-tab ${selectedCategory === 'all' ? 'is-active' : ''}`}
         >
-          <ChevronLeft size={15} />
+          Tất cả
         </button>
-
-        <div
-          ref={railRef}
-          className="sf-category-rail"
-          role="tablist"
-          aria-label="Danh mục sản phẩm"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === 'all'}
-            onClick={() => onSelectCategory('all')}
-            className={`sf-cat-pill ${selectedCategory === 'all' ? 'is-active' : ''}`}
-          >
-            Tất cả
-          </button>
-          {categories.map((cat) => {
-            const cid = String(cat._id || cat.id);
-            const active = String(selectedCategory) === cid;
-            return (
-              <button
-                key={cid}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectCategory(cid)}
-                className={`sf-cat-pill ${active ? 'is-active' : ''}`}
-              >
-                <span>{translateCategoryName(cat.name)}</span>
-                {typeof cat.productCount === 'number' && cat.productCount > 0 && (
-                  <span className="sf-cat-count">{cat.productCount}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => scrollRail(260)}
-          aria-label="Cuộn danh mục sang phải"
-          className="sf-rail-arrow"
-        >
-          <ChevronRight size={15} />
-        </button>
+        {categories.map((cat) => {
+          const cid = String(cat._id || cat.id);
+          const active = String(selectedCategory) === cid;
+          return (
+            <button
+              key={cid}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onSelectCategory(cid)}
+              className={`sf-cat-tab ${active ? 'is-active' : ''}`}
+            >
+              <span>{translateCategoryName(cat.name)}</span>
+              {typeof cat.productCount === 'number' && cat.productCount > 0 && (
+                <span className="sf-cat-count">{cat.productCount}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Row 2: Horizontal Filter Controls + Sort */}
@@ -215,6 +176,7 @@ const ShopFilterBar = ({
           justifyContent: 'space-between',
           gap: '10px',
           flexWrap: 'wrap',
+          paddingTop: '12px',
         }}
       >
         {/* Desktop Controls */}
@@ -303,9 +265,8 @@ const ShopFilterBar = ({
               onClick={() => setOpenPopover((p) => (p === 'rating' ? null : 'rating'))}
               className={`sf-ctrl-btn ${ratingActive ? 'is-active' : ''}`}
             >
-              <Star size={13} fill={ratingActive ? '#f59e0b' : 'none'} color={ratingActive ? '#f59e0b' : 'currentColor'} />
               <span>{ratingActive ? `Từ ${minRating} sao` : 'Đánh giá'}</span>
-              <ChevronDown size={14} />
+              <ChevronDown size={13} />
             </button>
 
             {openPopover === 'rating' && (
@@ -334,7 +295,6 @@ const ShopFilterBar = ({
             aria-pressed={onSaleOnly}
             className={`sf-ctrl-btn ${onSaleOnly ? 'is-sale-active' : ''}`}
           >
-            <Tag size={13} />
             <span>Đang giảm giá</span>
           </button>
 
@@ -345,7 +305,6 @@ const ShopFilterBar = ({
             aria-pressed={inStockOnly}
             className={`sf-ctrl-btn ${inStockOnly ? 'is-active' : ''}`}
           >
-            <PackageCheck size={13} />
             <span>Còn hàng</span>
           </button>
         </div>
@@ -552,64 +511,50 @@ const ShopFilterBar = ({
         .sf-category-rail {
           display: flex;
           align-items: center;
-          gap: 7px;
+          gap: 22px;
           overflow-x: auto;
           scrollbar-width: none;
-          flex: 1;
-          padding: 2px 0;
+          border-bottom: 1px solid var(--glass-border);
         }
         .sf-category-rail::-webkit-scrollbar { display: none; }
-        .sf-rail-arrow {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          border: 1px solid var(--glass-border);
-          background: var(--bg-secondary);
-          color: var(--text-secondary);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          flex-shrink: 0;
-        }
-        .sf-cat-pill {
+        .sf-cat-tab {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 12px;
-          border-radius: 8px;
-          border: 1px solid var(--glass-border);
+          padding: 9px 2px 10px;
+          border: none;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
           background: transparent;
           color: var(--text-secondary);
-          font-size: 13px;
+          font-size: 13.5px;
           font-weight: 500;
           white-space: nowrap;
           cursor: pointer;
-          transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+          transition: color 0.16s ease, border-color 0.16s ease;
         }
-        .sf-cat-pill:hover {
-          border-color: var(--text-secondary);
+        .sf-cat-tab:hover {
           color: var(--text-primary);
         }
-        .sf-cat-pill.is-active {
-          background: var(--text-primary);
-          border-color: var(--text-primary);
-          color: var(--bg-primary);
+        .sf-cat-tab.is-active {
+          color: var(--text-primary);
+          border-bottom-color: var(--text-primary);
           font-weight: 600;
         }
         .sf-cat-count {
-          font-size: 11px;
-          opacity: 0.7;
+          font-size: 11.5px;
+          color: var(--text-muted);
+          font-weight: 400;
         }
         .sf-ctrl-btn {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          height: 36px;
-          padding: 0 12px;
-          border-radius: 8px;
+          gap: 5px;
+          height: 34px;
+          padding: 0 11px;
+          border-radius: 6px;
           border: 1px solid var(--glass-border);
-          background: var(--bg-secondary);
+          background: transparent;
           color: var(--text-primary);
           font-size: 13px;
           font-weight: 500;
@@ -618,6 +563,7 @@ const ShopFilterBar = ({
         }
         .sf-ctrl-btn:hover {
           border-color: var(--text-secondary);
+          background: var(--bg-secondary);
         }
         .sf-ctrl-btn.is-active {
           border-color: var(--text-primary);
@@ -636,28 +582,28 @@ const ShopFilterBar = ({
           top: calc(100% + 8px);
           left: 0;
           padding: 14px;
-          border-radius: 14px;
+          border-radius: 10px;
           background: var(--bg-primary);
           border: 1px solid var(--glass-border);
-          box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.22);
+          box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.18);
           z-index: 60;
         }
         .sf-preset-btn {
           padding: 5px 10px;
-          border-radius: 8px;
+          border-radius: 6px;
           border: 1px solid var(--glass-border);
           background: var(--bg-secondary);
           color: var(--text-primary);
           font-size: 12px;
-          font-weight: 600;
+          font-weight: 500;
           cursor: pointer;
         }
-        .sf-preset-btn:hover { border-color: #2454F4; color: #2454F4; }
+        .sf-preset-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
         .sf-input {
           width: 100%;
           height: 34px;
           padding: 0 10px;
-          border-radius: 8px;
+          border-radius: 6px;
           border: 1px solid var(--glass-border);
           background: var(--bg-secondary);
           color: var(--text-primary);
@@ -667,46 +613,47 @@ const ShopFilterBar = ({
           width: 100%;
           text-align: left;
           padding: 8px 10px;
-          border-radius: 8px;
+          border-radius: 6px;
           border: none;
           background: transparent;
           color: var(--text-primary);
           font-size: 13px;
-          font-weight: 600;
+          font-weight: 500;
           cursor: pointer;
         }
         .sf-option-row:hover, .sf-option-row.is-selected {
-          background: rgba(36, 84, 244, 0.1);
-          color: #2454F4;
+          background: var(--bg-elevated);
+          color: var(--text-primary);
+          font-weight: 600;
         }
         .sf-primary-btn {
           flex: 1;
           height: 34px;
-          border-radius: 8px;
+          border-radius: 6px;
           border: none;
-          background: #2454F4;
-          color: #ffffff;
+          background: var(--text-primary);
+          color: var(--bg-primary);
           font-size: 12.5px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
         }
         .sf-secondary-btn {
           flex: 1;
           height: 34px;
-          border-radius: 8px;
+          border-radius: 6px;
           border: 1px solid var(--glass-border);
-          background: var(--bg-secondary);
+          background: transparent;
           color: var(--text-primary);
           font-size: 12.5px;
-          font-weight: 600;
+          font-weight: 500;
           cursor: pointer;
         }
         .sf-sort-select {
-          height: 36px;
-          padding: 0 12px;
-          border-radius: 8px;
+          height: 34px;
+          padding: 0 10px;
+          border-radius: 6px;
           border: 1px solid var(--glass-border);
-          background: var(--bg-secondary);
+          background: transparent;
           color: var(--text-primary);
           font-size: 13px;
           font-weight: 500;
@@ -728,7 +675,6 @@ const ShopFilterBar = ({
         @media (max-width: 768px) {
           .sf-desktop-filters { display: none !important; }
           .sf-mobile-filter-btn { display: inline-flex !important; }
-          .sf-rail-arrow { display: none !important; }
         }
       `}</style>
     </div>
