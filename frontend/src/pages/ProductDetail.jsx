@@ -986,12 +986,12 @@ const ProductDetail = () => {
               );
             })() : (
               <div>
-                <h3 className="pd-details-heading">Thông số kỹ thuật và Bảo quản</h3>
+                <h3 className="pd-details-heading">Thông số sản phẩm</h3>
                 <ul className="pd-details-list">
                   <li>Thương hiệu: UCONEXT Chính hãng</li>
                   <li>Xuất xứ: Việt Nam / Nhập khẩu chính ngạch</li>
                   <li>Bảo quản: Nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp</li>
-                  <li>Bảo hành và Đổi trả: Hỗ trợ đổi trả minh bạch trong 30 ngày</li>
+                  <li>Đổi trả: Hỗ trợ đổi trả minh bạch trong 30 ngày</li>
                 </ul>
               </div>
             )}

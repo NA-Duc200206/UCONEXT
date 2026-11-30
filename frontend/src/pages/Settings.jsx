@@ -27,7 +27,7 @@ const TABS = [
   { id: 'vouchers', label: 'Kho voucher', icon: Ticket },
   { id: 'reviews', label: 'Đánh giá của tôi', icon: MessageSquare },
   { id: 'support', label: 'Phiếu hỗ trợ', icon: LifeBuoy },
-  { id: 'preferences', label: 'Sở thích và Giao diện', icon: SlidersHorizontal },
+  { id: 'preferences', label: 'Tùy chỉnh', icon: SlidersHorizontal },
   { id: 'security', label: 'Bảo mật', icon: Lock },
 ];
 

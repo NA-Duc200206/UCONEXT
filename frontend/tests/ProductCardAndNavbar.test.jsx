@@ -110,6 +110,7 @@ describe('Stage 4 UI Core: Compact ProductCard, Centered Navbar, and Wired Foote
     expect(screen.getByRole('link', { name: /trung tâm trợ giúp/i })).toHaveAttribute('href', '/support');
     expect(screen.getByRole('link', { name: /điều khoản sử dụng/i })).toHaveAttribute('href', '/terms');
     expect(screen.getByRole('link', { name: /chính sách bảo mật/i })).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('link', { name: /chính sách vận chuyển/i })).toHaveAttribute('href', '/policies');
+    expect(screen.getByRole('link', { name: /chính sách vận chuyển/i })).toHaveAttribute('href', '/policies#shipping');
+    expect(screen.getByRole('link', { name: /chính sách đổi trả/i })).toHaveAttribute('href', '/policies#returns');
   });
 });

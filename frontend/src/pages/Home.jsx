@@ -36,7 +36,7 @@ const CATEGORY_TITLE_MAP = {
   'Smart Tech, Audio': 'Công nghệ thông minh',
   'Fashion, Apparel': 'Thời trang',
   'Watches, Accessories': 'Đồng hồ',
-  'Home Living': 'Nhà cửa và Đời sống',
+  'Home Living': 'Đời sống',
   'Beauty, Skincare': 'Làm đẹp',
 };
 

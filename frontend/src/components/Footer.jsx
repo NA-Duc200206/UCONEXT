@@ -55,7 +55,7 @@ const Footer = () => {
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
             <li><Link to="/" style={linkStyle}>Trang chủ</Link></li>
             <li><Link to="/products" style={linkStyle}>Tất cả sản phẩm</Link></li>
-            <li><Link to="/deals" style={linkStyle}>Ưu đãi và Flash Sale</Link></li>
+            <li><Link to="/deals" style={linkStyle}>Ưu đãi</Link></li>
             <li><Link to="/about" style={linkStyle}>Về UCONEXT</Link></li>
             <li><Link to="/cart" style={linkStyle}>Giỏ hàng</Link></li>
           </ul>
@@ -63,13 +63,14 @@ const Footer = () => {
 
         <div>
           <h4 style={{ color: '#ffffff', margin: '0 0 14px', fontSize: '15px', fontWeight: '700' }}>
-            Chính sách và Điều khoản
+            Chính sách
           </h4>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
-            <li><Link to="/terms" style={linkStyle}>Điều khoản sử dụng và Thỏa thuận</Link></li>
-            <li><Link to="/privacy" style={linkStyle}>Chính sách bảo mật dữ liệu</Link></li>
-            <li><Link to="/policies" style={linkStyle}>Chính sách vận chuyển và Đổi trả 30 ngày</Link></li>
-            <li><Link to="/policies#payment" style={linkStyle}>Thanh toán COD và Cổng VNPAY</Link></li>
+            <li><Link to="/terms" style={linkStyle}>Điều khoản sử dụng</Link></li>
+            <li><Link to="/privacy" style={linkStyle}>Chính sách bảo mật</Link></li>
+            <li><Link to="/policies#shipping" style={linkStyle}>Chính sách vận chuyển</Link></li>
+            <li><Link to="/policies#returns" style={linkStyle}>Chính sách đổi trả</Link></li>
+            <li><Link to="/policies#payment" style={linkStyle}>Phương thức thanh toán</Link></li>
           </ul>
         </div>
 
@@ -78,7 +79,8 @@ const Footer = () => {
             Chăm sóc khách hàng
           </h4>
           <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'flex', flexDirection: 'column', gap: '9px' }}>
-            <li><Link to="/support" style={linkStyle}>Trung tâm trợ giúp và Hỏi đáp</Link></li>
+            <li><Link to="/support" style={linkStyle}>Trung tâm trợ giúp</Link></li>
+            <li><Link to="/support#faq" style={linkStyle}>Câu hỏi thường gặp</Link></li>
             <li><Link to="/support#contact" style={linkStyle}>Gửi yêu cầu hỗ trợ</Link></li>
             <li><Link to="/support#track" style={linkStyle}>Tra cứu phiếu hỗ trợ</Link></li>
             <li><Link to="/orders" style={linkStyle}>Theo dõi đơn hàng</Link></li>

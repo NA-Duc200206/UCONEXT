@@ -134,7 +134,7 @@ const AdminCampaigns = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '22px' }}>
         <div>
           <h1 style={{ margin: '0 0 4px', fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            Quản lý Sự kiện và Flash Sale
+            Chiến dịch khuyến mại
           </h1>
           <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-secondary)' }}>
             Tạo banner khuyến mại có đồng hồ đếm ngược hiển thị trên Trang chủ và trang Ưu đãi (/deals).

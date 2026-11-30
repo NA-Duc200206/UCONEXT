@@ -86,7 +86,7 @@ const AdminUsers = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span className="ui-icon-box-lg"><Users size={20} strokeWidth={1.75} /></span> Quản lý khách hàng và nhân sự
+              <span className="ui-icon-box-lg"><Users size={20} strokeWidth={1.75} /></span> Quản lý người dùng
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
               Xem danh sách tài khoản đăng ký, phân quyền vai trò và theo dõi hoạt động ({users.length} người dùng).
