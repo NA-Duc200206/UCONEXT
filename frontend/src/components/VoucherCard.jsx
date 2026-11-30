@@ -46,20 +46,20 @@ const VoucherCard = ({
       style={{
         display: 'flex',
         alignItems: 'stretch',
-        borderRadius: '14px',
-        background: 'var(--glass-bg)',
+        borderRadius: '12px',
+        background: 'var(--bg-secondary)',
         border: '1px solid var(--glass-border)',
         overflow: 'hidden',
         opacity: disabledReason ? 0.65 : 1,
-        transition: 'border-color 0.2s ease, transform 0.2s ease',
+        transition: 'border-color 0.2s ease',
       }}
     >
       <div
         style={{
-          width: compact ? '68px' : '82px',
+          width: compact ? '60px' : '74px',
           background: 'var(--bg-elevated)',
           borderRight: '1px dashed var(--glass-border)',
-          color: 'var(--brand)',
+          color: 'var(--text-secondary)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -70,8 +70,8 @@ const VoucherCard = ({
           textAlign: 'center',
         }}
       >
-        <Ticket size={compact ? 17 : 19} strokeWidth={1.6} />
-        <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.04em' }}>
+        <Ticket size={compact ? 16 : 18} strokeWidth={1.6} />
+        <span style={{ fontSize: '9.5px', fontWeight: 600, letterSpacing: '0.06em' }}>
           VOUCHER
         </span>
       </div>
@@ -99,7 +99,7 @@ const VoucherCard = ({
             <span
               style={{
                 fontSize: compact ? '13.5px' : '14.5px',
-                fontWeight: 800,
+                fontWeight: 700,
                 color: 'var(--text-primary)',
               }}
             >
@@ -108,10 +108,11 @@ const VoucherCard = ({
             <span
               style={{
                 fontSize: '11px',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontFamily: 'monospace',
-                color: 'var(--brand)',
-                background: 'rgba(36, 84, 244, 0.1)',
+                color: 'var(--text-primary)',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--glass-border)',
                 padding: '2px 7px',
                 borderRadius: '6px',
               }}

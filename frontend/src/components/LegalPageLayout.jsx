@@ -11,7 +11,7 @@ const LegalPageLayout = ({
   children,
 }) => {
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '32px 24px 72px' }}>
+    <div style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
       <nav
         aria-label="Breadcrumb"
         style={{
@@ -20,37 +20,32 @@ const LegalPageLayout = ({
           gap: '6px',
           fontSize: '13px',
           color: 'var(--text-muted)',
-          marginBottom: '20px',
+          marginBottom: '16px',
         }}
       >
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>
           Trang chủ
         </Link>
         <ChevronRight size={14} />
-        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{title}</span>
+        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{title}</span>
       </nav>
 
       <header
         style={{
-          padding: '28px 32px',
-          borderRadius: '20px',
-          background: 'var(--glass-bg)',
-          border: '1px solid var(--glass-border)',
-          marginBottom: '28px',
+          paddingBottom: '24px',
+          borderBottom: '1px solid var(--glass-border)',
+          marginBottom: '32px',
         }}
       >
         <span
           style={{
-            display: 'inline-block',
+            display: 'block',
             fontSize: '11px',
             fontWeight: 700,
             textTransform: 'uppercase',
-            letterSpacing: '0.08em',
+            letterSpacing: '0.1em',
             color: '#2454F4',
-            background: 'rgba(36, 84, 244, 0.1)',
-            padding: '4px 10px',
-            borderRadius: '999px',
-            marginBottom: '12px',
+            marginBottom: '8px',
           }}
         >
           {badge}
@@ -58,9 +53,9 @@ const LegalPageLayout = ({
         <h1
           style={{
             margin: '0 0 8px',
-            fontSize: 'clamp(24px, 3vw, 34px)',
-            fontWeight: 800,
-            letterSpacing: '-0.025em',
+            fontSize: 'clamp(24px, 2.8vw, 32px)',
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
             color: 'var(--text-primary)',
           }}
         >

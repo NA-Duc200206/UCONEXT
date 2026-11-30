@@ -135,7 +135,7 @@ const Shop = () => {
         : 'Tất cả sản phẩm';
 
   return (
-    <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '20px 24px 72px' }}>
+    <div className="uc-page-wrap" style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
       {/* Breadcrumb & Header */}
       <nav
         aria-label="Breadcrumb"
@@ -152,23 +152,23 @@ const Shop = () => {
           Trang chủ
         </Link>
         <ChevronRight size={14} />
-        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Cửa hàng</span>
+        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Cửa hàng</span>
       </nav>
 
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '6px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
         <h1
           style={{
             margin: 0,
-            fontSize: 'clamp(22px, 2.6vw, 30px)',
-            fontWeight: 800,
-            letterSpacing: '-0.025em',
+            fontSize: 'clamp(24px, 2.5vw, 30px)',
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
             color: 'var(--text-primary)',
           }}
         >
           {pageTitle}
         </h1>
-        <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 600 }}>
-          ({totalProducts} sản phẩm)
+        <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 500 }}>
+          {totalProducts} sản phẩm
         </span>
       </div>
 

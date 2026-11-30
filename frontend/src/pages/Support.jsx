@@ -136,27 +136,25 @@ const Support = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '28px 24px 72px' }}>
-      {/* Hero Banner */}
+    <div style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
+      {/* Editorial Support Header */}
       <section
         style={{
-          padding: '28px 32px',
-          borderRadius: '20px',
-          background: 'var(--glass-bg)',
-          border: '1px solid var(--glass-border)',
-          marginBottom: '28px',
+          paddingBottom: '24px',
+          borderBottom: '1px solid var(--glass-border)',
+          marginBottom: '32px',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '20px',
+          alignItems: 'flex-end',
+          gap: '24px',
           flexWrap: 'wrap',
         }}
       >
         <div>
-          <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#2454F4', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+          <span style={{ fontSize: '11px', fontWeight: 700, color: '#2454F4', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
             Chăm sóc khách hàng UCONEXT
           </span>
-          <h1 style={{ margin: '6px 0 8px', fontSize: 'clamp(24px, 3vw, 32px)', fontWeight: 800, color: 'var(--text-primary)' }}>
+          <h1 style={{ margin: '6px 0 8px', fontSize: 'clamp(24px, 2.8vw, 32px)', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
             Chúng tôi có thể giúp gì cho bạn?
           </h1>
           <p style={{ margin: 0, fontSize: '14.5px', color: 'var(--text-secondary)', maxWidth: '620px', lineHeight: 1.55 }}>
@@ -166,13 +164,13 @@ const Support = () => {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13.5px', color: 'var(--text-secondary)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Phone size={15} color="#2454F4" /> <strong>Tổng đài:</strong> 1900 6868
+            <Phone size={15} color="var(--text-muted)" /> <strong>Tổng đài:</strong> 1900 6868
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Mail size={15} color="#2454F4" /> <strong>Email:</strong> support@uconext.vn
+            <Mail size={15} color="var(--text-muted)" /> <strong>Email:</strong> support@uconext.vn
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Clock size={15} color="#2454F4" /> 08:00 – 21:00 (Thứ 2 – Chủ nhật)
+            <Clock size={15} color="var(--text-muted)" /> 08:00 – 21:00 (Thứ 2 – Chủ nhật)
           </div>
           <button
             type="button"
@@ -187,12 +185,12 @@ const Support = () => {
               alignItems: 'center',
               gap: '7px',
               padding: '8px 14px',
-              borderRadius: '10px',
-              border: '1px solid rgba(36, 84, 244, 0.3)',
-              background: 'rgba(36, 84, 244, 0.08)',
-              color: '#2454F4',
+              borderRadius: '8px',
+              border: '1px solid var(--glass-border)',
+              background: 'var(--bg-secondary)',
+              color: 'var(--text-primary)',
               fontSize: '13px',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
             }}
           >

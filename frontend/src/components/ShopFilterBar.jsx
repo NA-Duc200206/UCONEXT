@@ -576,29 +576,30 @@ const ShopFilterBar = ({
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 13px;
-          border-radius: 999px;
+          padding: 6px 12px;
+          border-radius: 8px;
           border: 1px solid var(--glass-border);
-          background: var(--bg-secondary);
+          background: transparent;
           color: var(--text-secondary);
           font-size: 13px;
-          font-weight: 600;
+          font-weight: 500;
           white-space: nowrap;
           cursor: pointer;
-          transition: all 0.16s ease;
+          transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
         }
         .sf-cat-pill:hover {
-          border-color: #2454F4;
+          border-color: var(--text-secondary);
           color: var(--text-primary);
         }
         .sf-cat-pill.is-active {
-          background: #2454F4;
-          border-color: #2454F4;
-          color: #ffffff;
+          background: var(--text-primary);
+          border-color: var(--text-primary);
+          color: var(--bg-primary);
+          font-weight: 600;
         }
         .sf-cat-count {
           font-size: 11px;
-          opacity: 0.75;
+          opacity: 0.7;
         }
         .sf-ctrl-btn {
           display: inline-flex;
@@ -606,27 +607,29 @@ const ShopFilterBar = ({
           gap: 6px;
           height: 36px;
           padding: 0 12px;
-          border-radius: 10px;
+          border-radius: 8px;
           border: 1px solid var(--glass-border);
           background: var(--bg-secondary);
           color: var(--text-primary);
           font-size: 13px;
-          font-weight: 600;
+          font-weight: 500;
           cursor: pointer;
           transition: border-color 0.16s ease, background-color 0.16s ease;
         }
         .sf-ctrl-btn:hover {
-          border-color: #2454F4;
+          border-color: var(--text-secondary);
         }
         .sf-ctrl-btn.is-active {
-          border-color: #2454F4;
-          background: rgba(36, 84, 244, 0.1);
-          color: #2454F4;
+          border-color: var(--text-primary);
+          background: var(--bg-elevated);
+          color: var(--text-primary);
+          font-weight: 600;
         }
         .sf-ctrl-btn.is-sale-active {
-          border-color: #ef4444;
-          background: rgba(239, 68, 68, 0.1);
-          color: #ef4444;
+          border-color: var(--text-primary);
+          background: var(--text-primary);
+          color: var(--bg-primary);
+          font-weight: 600;
         }
         .sf-popover {
           position: absolute;
@@ -701,12 +704,12 @@ const ShopFilterBar = ({
         .sf-sort-select {
           height: 36px;
           padding: 0 12px;
-          border-radius: 10px;
+          border-radius: 8px;
           border: 1px solid var(--glass-border);
           background: var(--bg-secondary);
           color: var(--text-primary);
           font-size: 13px;
-          font-weight: 600;
+          font-weight: 500;
           cursor: pointer;
         }
         .sf-chip {
@@ -714,12 +717,12 @@ const ShopFilterBar = ({
           align-items: center;
           gap: 6px;
           padding: 4px 10px;
-          border-radius: 999px;
-          background: rgba(36, 84, 244, 0.1);
-          border: 1px solid rgba(36, 84, 244, 0.22);
-          color: #2454F4;
+          border-radius: 6px;
+          background: var(--bg-elevated);
+          border: 1px solid var(--glass-border);
+          color: var(--text-primary);
           font-size: 12px;
-          font-weight: 700;
+          font-weight: 500;
         }
         .sf-mobile-filter-btn { display: none; }
         @media (max-width: 768px) {

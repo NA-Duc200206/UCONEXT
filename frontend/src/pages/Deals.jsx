@@ -79,42 +79,38 @@ const Deals = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '24px 24px 72px' }}>
+    <div style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
       <nav
         aria-label="Breadcrumb"
         style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}
       >
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Trang chủ</Link>
         <ChevronRight size={14} />
-        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Ưu đãi và Flash Sale</span>
+        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Ưu đãi và Flash Sale</span>
       </nav>
 
-      {/* Hero Header */}
+      {/* Editorial Page Header */}
       <section
         style={{
-          padding: '28px 32px',
-          borderRadius: '18px',
-          background: '#0f172a',
-          border: '1px solid rgba(148, 163, 184, 0.16)',
-          color: '#ffffff',
-          marginBottom: '28px',
+          paddingBottom: '24px',
+          borderBottom: '1px solid var(--glass-border)',
+          marginBottom: '32px',
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-end',
           justifyContent: 'space-between',
           gap: '20px',
           flexWrap: 'wrap',
         }}
       >
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', marginBottom: '12px' }}>
-            <Flame size={13} strokeWidth={1.7} />
-            <span>SỰ KIỆN VÀ KHUYẾN MẠI ĐANG DIỄN RA</span>
-          </div>
-          <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(24px, 3vw, 34px)', fontWeight: 800, letterSpacing: '-0.025em' }}>
-            Săn ưu đãi chính hãng tại UCONEXT
+          <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#2454F4', marginBottom: '6px' }}>
+            Sự kiện và khuyến mại
+          </span>
+          <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(24px, 2.8vw, 32px)', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+            Ưu đãi chính hãng tại UCONEXT
           </h1>
-          <p style={{ margin: 0, fontSize: '14.5px', opacity: 0.9, maxWidth: '640px', lineHeight: 1.55 }}>
-            Lưu sẵn mã giảm giá vào ví tài khoản để áp dụng chỉ với 1 chạm tại giỏ hàng, và đừng bỏ lỡ các đợt Flash Sale giới hạn thời gian.
+          <p style={{ margin: 0, fontSize: '14.5px', color: 'var(--text-secondary)', maxWidth: '620px', lineHeight: 1.55 }}>
+            Lưu sẵn mã giảm giá vào ví tài khoản để áp dụng chỉ với 1 chạm tại giỏ hàng và theo dõi các đợt Flash Sale giới hạn thời gian.
           </p>
         </div>
         <Link
@@ -122,27 +118,28 @@ const Deals = () => {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '8px',
-            padding: '11px 20px',
-            borderRadius: '12px',
-            background: '#ffffff',
-            color: '#1d4ed8',
-            fontWeight: 800,
+            gap: '6px',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: '1px solid var(--glass-border)',
+            background: 'var(--bg-secondary)',
+            color: 'var(--text-primary)',
+            fontWeight: 600,
             fontSize: '13.5px',
             textDecoration: 'none',
           }}
         >
           <span>Xem tất cả sản phẩm giảm giá</span>
-          <ArrowRight size={15} />
+          <ArrowRight size={14} />
         </Link>
       </section>
 
       {/* Active Campaigns */}
       {campaigns.length > 0 && (
-        <section style={{ marginBottom: '36px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <Sparkles size={18} color="#2454F4" />
-            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
+        <section style={{ marginBottom: '40px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '18px' }}>
+            <Sparkles size={16} color="var(--text-muted)" />
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
               Chương trình đang diễn ra
             </h2>
           </div>

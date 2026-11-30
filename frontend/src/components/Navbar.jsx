@@ -22,7 +22,6 @@ import {
   Ticket,
   LifeBuoy,
   LogOut,
-  Flame,
   Clock,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -248,17 +247,17 @@ const Navbar = () => {
         <div
           className="uc-nav-inner"
           style={{
-            maxWidth: '1440px',
+            maxWidth: '1560px',
             margin: '0 auto',
             height: '66px',
-            padding: '0 24px',
+            padding: '0 48px',
             display: 'flex',
             alignItems: 'center',
-            gap: '18px',
+            gap: '20px',
           }}
         >
           {/* Left: Logo + Navigation Links */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexShrink: 0 }}>
             <GlowLogo size={26} fontSize="19px" to="/" />
 
             <nav className="uc-desktop-links" aria-label="Điều hướng chính" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -270,10 +269,9 @@ const Navbar = () => {
               </Link>
               <Link
                 to="/deals"
-                className={`uc-nav-link uc-nav-deal ${location.pathname === '/deals' ? 'is-active' : ''}`}
+                className={`uc-nav-link ${location.pathname === '/deals' ? 'is-active' : ''}`}
               >
-                <Flame size={14} />
-                <span>Ưu đãi</span>
+                Ưu đãi
               </Link>
               <div
                 style={{ position: 'relative' }}
@@ -331,16 +329,15 @@ const Navbar = () => {
                 aria-label="Tìm kiếm sản phẩm"
                 style={{
                   width: '100%',
-                  height: '40px',
-                  padding: '0 36px 0 38px',
-                  borderRadius: '999px',
-                  border: `1px solid ${searchFocused ? '#2454F4' : 'var(--glass-border)'}`,
-                  background: 'var(--bg-secondary)',
+                  height: '38px',
+                  padding: '0 34px 0 36px',
+                  borderRadius: '10px',
+                  border: `1px solid ${searchFocused ? 'var(--text-secondary)' : 'var(--glass-border)'}`,
+                  background: 'var(--input-bg)',
                   color: 'var(--text-primary)',
                   fontSize: '13.5px',
                   outline: 'none',
-                  transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-                  boxShadow: searchFocused ? '0 0 0 3px rgba(36, 84, 244, 0.14)' : 'none',
+                  transition: 'border-color 0.18s ease, background-color 0.18s ease',
                 }}
               />
               {searchQuery && (
@@ -758,27 +755,28 @@ const Navbar = () => {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '7px',
-                    padding: '3px 10px 3px 4px',
-                    borderRadius: '999px',
+                    padding: '4px 10px 4px 5px',
+                    borderRadius: '10px',
                     border: '1px solid var(--glass-border)',
-                    background: 'var(--bg-secondary)',
+                    background: 'transparent',
                     color: 'var(--text-primary)',
                     cursor: 'pointer',
                   }}
                 >
                   <div
                     style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '50%',
+                      width: '26px',
+                      height: '26px',
+                      borderRadius: '7px',
                       overflow: 'hidden',
-                      background: '#2454F4',
-                      color: '#fff',
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '12px',
-                      fontWeight: 800,
+                      fontSize: '11.5px',
+                      fontWeight: 600,
                       flexShrink: 0,
                     }}
                   >
@@ -1115,27 +1113,20 @@ const Navbar = () => {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            padding: 7px 11px;
-            border-radius: 9px;
+            padding: 6px 10px;
+            border-radius: 8px;
             border: none;
             background: transparent;
             color: var(--text-secondary);
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 500;
             text-decoration: none;
             cursor: pointer;
-            transition: color 0.18s ease, background-color 0.18s ease;
+            transition: color 0.16s ease, background-color 0.16s ease;
           }
           .uc-nav-link:hover, .uc-nav-link.is-active {
             color: var(--text-primary);
-            background: var(--bg-secondary);
-          }
-          .uc-nav-deal {
-            color: #ef4444;
-          }
-          .uc-nav-deal:hover, .uc-nav-deal.is-active {
-            color: #ef4444;
-            background: rgba(239, 68, 68, 0.08);
+            background: var(--nav-active-bg);
           }
           .uc-icon-btn {
             position: relative;
@@ -1200,6 +1191,9 @@ const Navbar = () => {
           .uc-mobile-trigger {
             display: none;
           }
+          @media (max-width: 1024px) {
+            .uc-nav-inner { padding: 0 28px !important; }
+          }
           @media (max-width: 980px) {
             .uc-desktop-links { display: none !important; }
             .uc-desktop-auth { display: none !important; }
@@ -1207,7 +1201,7 @@ const Navbar = () => {
           }
           @media (max-width: 640px) {
             .uc-nav-search-wrap { display: none !important; }
-            .uc-nav-inner { padding: 0 14px !important; }
+            .uc-nav-inner { padding: 0 16px !important; }
           }
         `}</style>
       </header>
