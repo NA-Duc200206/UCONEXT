@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { User, AuditLog, Category, Product } from '../models';
+import { User, AuditLog, Category, Product, Coupon } from '../models';
 import { initializeApp, getApps, getApp } from 'firebase-admin/app';
 import { getAuth, DecodedIdToken } from 'firebase-admin/auth';
 import { emailService } from './emailService';
@@ -115,6 +115,7 @@ function sanitizeUser(userDoc: any) {
     preferredCategories: Array.isArray(obj.preferredCategories) ? obj.preferredCategories : [],
     recentlyViewed: Array.isArray(obj.recentlyViewed) ? obj.recentlyViewed : [],
     savedAddresses: Array.isArray(obj.savedAddresses) ? obj.savedAddresses : [],
+    savedCoupons: Array.isArray(obj.savedCoupons) ? obj.savedCoupons : [],
     id: obj._id
   };
 }
@@ -311,7 +312,16 @@ export const authService = {
     };
   },
 
-  async updateProfile(userDoc: any, data: { name?: string; avatar?: string }) {
+  async updateProfile(
+    userDoc: any,
+    data: {
+      name?: string;
+      avatar?: string;
+      phone?: string;
+      dateOfBirth?: Date | string | null;
+      gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
+    }
+  ) {
     if (data.name !== undefined) {
       const trimmedName = String(data.name).trim();
       if (trimmedName.length < 2 || trimmedName.length > 80) {
@@ -332,8 +342,108 @@ export const authService = {
       userDoc.avatar = trimmedAvatar;
     }
 
+    if (data.phone !== undefined) {
+      const trimmedPhone = String(data.phone).trim();
+      if (trimmedPhone !== '' && !PHONE_REGEX.test(trimmedPhone)) {
+        throw createHttpError('Phone number must be 8-20 valid characters.', 400);
+      }
+      userDoc.phone = trimmedPhone;
+    }
+
+    if (data.dateOfBirth !== undefined) {
+      if (data.dateOfBirth === null || data.dateOfBirth === '') {
+        userDoc.dateOfBirth = null;
+      } else {
+        const parsedDob = new Date(data.dateOfBirth);
+        if (
+          Number.isNaN(parsedDob.getTime()) ||
+          parsedDob.getTime() > Date.now() ||
+          parsedDob.getUTCFullYear() < 1900
+        ) {
+          throw createHttpError('Date of birth must be a valid past date.', 400);
+        }
+        userDoc.dateOfBirth = parsedDob;
+      }
+    }
+
+    if (data.gender !== undefined) {
+      const allowedGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
+      if (!allowedGenders.includes(data.gender)) {
+        throw createHttpError('Invalid gender value.', 400);
+      }
+      userDoc.gender = data.gender;
+    }
+
     await userDoc.save();
     return sanitizeUser(userDoc);
+  },
+
+  async getSavedVouchers(userId: string) {
+    const user: any = await User.findById(userId).select('savedCoupons').lean();
+    const couponIds = Array.isArray(user?.savedCoupons) ? user.savedCoupons : [];
+    if (couponIds.length === 0) {
+      return [];
+    }
+
+    const coupons = await Coupon.find({
+      _id: { $in: couponIds },
+      isDeleted: { $ne: true },
+    })
+      .sort({ endDate: 1 })
+      .lean();
+
+    const now = new Date();
+    return coupons.map((c: any) => {
+      let status: 'active' | 'expired' | 'exhausted' = 'active';
+      if (!c.isActive || new Date(c.endDate) < now || new Date(c.startDate) > now) {
+        status = 'expired';
+      } else if (c.usedCount >= c.usageLimit) {
+        status = 'exhausted';
+      }
+      return {
+        ...c,
+        id: c._id,
+        status,
+      };
+    });
+  },
+
+  async saveVoucher(userId: string, couponId: string) {
+    if (!mongoose.Types.ObjectId.isValid(couponId)) {
+      throw createHttpError('Coupon not found.', 404);
+    }
+
+    const coupon = await Coupon.findById(couponId);
+    if (!coupon || coupon.isDeleted) {
+      throw createHttpError('Coupon not found.', 404);
+    }
+
+    const now = new Date();
+    if (!coupon.isActive || coupon.endDate < now || coupon.usedCount >= coupon.usageLimit) {
+      throw createHttpError('This voucher is no longer active or has reached its usage limit.', 400);
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { $addToSet: { savedCoupons: coupon._id } },
+      { returnDocument: 'after' }
+    ).select('savedCoupons');
+
+    return (updated?.savedCoupons || []).map((id: any) => String(id));
+  },
+
+  async removeSavedVoucher(userId: string, couponId: string) {
+    if (!mongoose.Types.ObjectId.isValid(couponId)) {
+      throw createHttpError('Invalid coupon ID.', 400);
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { $pull: { savedCoupons: new mongoose.Types.ObjectId(couponId) } },
+      { returnDocument: 'after' }
+    ).select('savedCoupons');
+
+    return (updated?.savedCoupons || []).map((id: any) => String(id));
   },
 
   async changePassword(userDoc: any, data: { currentPassword?: string; newPassword?: string }) {

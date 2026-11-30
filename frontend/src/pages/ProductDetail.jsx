@@ -7,6 +7,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { ProductDetailSkeleton } from '../components/SkeletonLoader';
 import ProductCard from '../components/ProductCard';
 import AIProductInsights from '../components/AIProductInsights';
+import CountdownTimer from '../components/CountdownTimer';
 import {
   formatVND,
   translateCategoryName,
@@ -77,8 +78,10 @@ const ProductDetail = () => {
   // Gallery state
   const [activeImage, setActiveImage] = useState('');
 
-  // Active tab state
-  const [activeTab, setActiveTab] = useState('reviews'); // 'reviews' | 'description'
+  // Active tab state (Details first; star link scrolls straight to Reviews)
+  const [activeTab, setActiveTab] = useState('description'); // 'description' | 'reviews'
+  const [reviewStarFilter, setReviewStarFilter] = useState('all'); // 'all' | 'verified' | 5..1
+  const tabsSectionRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -249,7 +252,7 @@ const ProductDetail = () => {
       return;
     }
     if (!reviewComment.trim()) {
-      setReviewFeedback({ type: 'error', message: 'Please enter your review comment.' });
+      setReviewFeedback({ type: 'error', message: 'Vui lòng nhập nội dung đánh giá.' });
       return;
     }
     setSubmittingReview(true);
@@ -259,11 +262,11 @@ const ProductDetail = () => {
         rating: reviewRating,
         comment: reviewComment.trim(),
       });
-      setReviewFeedback({ type: 'success', message: 'Thank you! Your review has been posted.' });
+      setReviewFeedback({ type: 'success', message: 'Cảm ơn bạn! Đánh giá đã được gửi thành công.' });
       setReviewComment('');
       fetchReviews();
     } catch (err) {
-      setReviewFeedback({ type: 'error', message: err.message || 'Failed to submit review.' });
+      setReviewFeedback({ type: 'error', message: err.message || 'Không thể gửi đánh giá.' });
     } finally {
       setSubmittingReview(false);
     }
@@ -275,10 +278,10 @@ const ProductDetail = () => {
     try {
       await api.reviews.delete(reviewId);
       setConfirmDeleteId(null);
-      setReviewFeedback({ type: 'success', message: 'Review removed.' });
+      setReviewFeedback({ type: 'success', message: 'Đã xóa đánh giá.' });
       fetchReviews();
     } catch (err) {
-      setReviewFeedback({ type: 'error', message: err.message || 'Failed to delete review.' });
+      setReviewFeedback({ type: 'error', message: err.message || 'Không thể xóa đánh giá.' });
     } finally {
       setDeletingReviewId(null);
     }
@@ -295,7 +298,7 @@ const ProductDetail = () => {
 
   const handleAddToCart = () => {
     if (!product || product.stock === 0) {
-      setCartFeedback('Product is currently out of stock.');
+      setCartFeedback('Sản phẩm hiện đã hết hàng.');
       return;
     }
     setCartFeedback('');
@@ -307,7 +310,7 @@ const ProductDetail = () => {
 
   const handleBuyNow = () => {
     if (!product || product.stock === 0) {
-      setCartFeedback('Product is currently out of stock.');
+      setCartFeedback('Sản phẩm hiện đã hết hàng.');
       return;
     }
     setCartFeedback('');
@@ -329,7 +332,7 @@ const ProductDetail = () => {
   if (!product) return null;
 
   const categoryId = extractCategoryId(product);
-  const categoryLabel = translateCategoryName(product.category?.name || 'Product');
+  const categoryLabel = translateCategoryName(product.category?.name || 'Sản phẩm');
   const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
 
   return (
@@ -337,9 +340,9 @@ const ProductDetail = () => {
       <div className="pd-container">
         {/* Editorial Breadcrumb */}
         <nav aria-label="Breadcrumb" className="pd-breadcrumb">
-          <Link to="/" className="pd-breadcrumb-link">Home</Link>
+          <Link to="/" className="pd-breadcrumb-link">Trang chủ</Link>
           <ChevronRight size={14} className="pd-breadcrumb-sep" />
-          <Link to="/products" className="pd-breadcrumb-link">Shop</Link>
+          <Link to="/products" className="pd-breadcrumb-link">Cửa hàng</Link>
           {product.category?.name && (
             <>
               <ChevronRight size={14} className="pd-breadcrumb-sep" />
@@ -378,7 +381,7 @@ const ProductDetail = () => {
                       type="button"
                       onClick={() => setActiveImage(imgUrl)}
                       className={`pd-thumb-btn ${isSelected ? 'active' : ''}`}
-                      aria-label={`View image ${idx + 1}`}
+                      aria-label={`Xem ảnh ${idx + 1}`}
                     >
                       <img
                         src={getSafeImageUrl(imgUrl)}
@@ -400,13 +403,30 @@ const ProductDetail = () => {
               <h1 className="pd-title">{product.name}</h1>
 
               <div className="pd-rating-row">
-                <div className="pd-rating-pill">
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <span>{Number(averageRating).toFixed(1)}</span>
-                </div>
-                <span className="pd-review-count">
-                  {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('reviews');
+                    tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    border: 'none',
+                    background: 'transparent',
+                    padding: 0,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div className="pd-rating-pill">
+                    <Star size={14} fill="#f59e0b" color="#f59e0b" />
+                    <span>{Number(averageRating).toFixed(1)}</span>
+                  </div>
+                  <span className="pd-review-count">
+                    {totalReviews} đánh giá
+                  </span>
+                </button>
                 <span className="pd-dot-sep">·</span>
                 <span
                   className="pd-stock-badge"
@@ -416,28 +436,47 @@ const ProductDetail = () => {
                     className="pd-stock-dot"
                     style={{ background: product.stock > 0 ? '#10b981' : '#ef4444' }}
                   />
-                  {product.stock > 0 ? `In Stock (${product.stock} units)` : 'Out of stock'}
+                  {product.stock > 0 ? `Còn hàng (${product.stock} sản phẩm)` : 'Tạm hết hàng'}
                 </span>
               </div>
             </div>
 
             {/* Price Box */}
             <div className="pd-price-box">
-              <span className="pd-price-label">Price</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="pd-price-label">Giá bán</span>
+                {hasDiscount && product.saleEndsAt && (
+                  <CountdownTimer endDate={product.saleEndsAt} compact label="Ưu đãi kết thúc sau" />
+                )}
+              </div>
               <div className="pd-price-values">
                 <span className="pd-price-current">{formatVND(product.price)}</span>
                 {hasDiscount && (
-                  <span className="pd-price-original">{formatVND(product.originalPrice)}</span>
+                  <>
+                    <span className="pd-price-original">{formatVND(product.originalPrice)}</span>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        background: '#ef4444',
+                        color: '#ffffff',
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      -{product.discountPercent || Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                    </span>
+                  </>
                 )}
               </div>
             </div>
 
             {/* Description */}
             <div>
-              <h2 className="pd-section-label">Product Overview</h2>
+              <h2 className="pd-section-label">Tổng quan sản phẩm</h2>
               <p className="pd-description">
                 {product.description ||
-                  'Premium product exquisitely designed to meet the highest quality standards, providing a complete and satisfying user experience.'}
+                  'Sản phẩm chính hãng tuyển chọn tại UCONEXT, hoàn thiện tỉ mỉ với chất lượng đảm bảo và chế độ đổi trả minh bạch trong 30 ngày.'}
               </p>
             </div>
 
@@ -447,7 +486,7 @@ const ProductDetail = () => {
                 {product.options.colors?.length > 0 && (
                   <div>
                     <h3 className="pd-section-label">
-                      Color: <span className="pd-variant-selected">{selectedColor}</span>
+                      Màu sắc: <span className="pd-variant-selected">{selectedColor}</span>
                     </h3>
                     <div className="pd-variant-list">
                       {product.options.colors.map((color) => {
@@ -470,7 +509,7 @@ const ProductDetail = () => {
                 {product.options.sizes?.length > 0 && (
                   <div>
                     <h3 className="pd-section-label">
-                      Size: <span className="pd-variant-selected">{selectedSize}</span>
+                      Kích thước: <span className="pd-variant-selected">{selectedSize}</span>
                     </h3>
                     <div className="pd-variant-list">
                       {product.options.sizes.map((size) => {
@@ -502,7 +541,7 @@ const ProductDetail = () => {
                       onClick={() => handleQuantityChange('dec')}
                       disabled={quantity <= 1}
                       className="pd-qty-btn"
-                      aria-label="Decrease quantity"
+                      aria-label="Giảm số lượng"
                     >
                       <Minus size={16} />
                     </button>
@@ -512,7 +551,7 @@ const ProductDetail = () => {
                       onClick={() => handleQuantityChange('inc')}
                       disabled={quantity >= product.stock}
                       className="pd-qty-btn"
-                      aria-label="Increase quantity"
+                      aria-label="Tăng số lượng"
                     >
                       <Plus size={16} />
                     </button>
@@ -525,13 +564,13 @@ const ProductDetail = () => {
                   >
                     {addedToCart ? (
                       <>
-                        <Check size={18} strokeWidth={2.5} />
-                        <span>Added to Cart</span>
+                        <Check size={18} strokeWidth={2.2} />
+                        <span>Đã thêm vào giỏ</span>
                       </>
                     ) : (
                       <>
                         <ShoppingCart size={18} />
-                        <span>Add to Cart</span>
+                        <span>Thêm vào giỏ</span>
                       </>
                     )}
                   </button>
@@ -541,14 +580,14 @@ const ProductDetail = () => {
                     onClick={handleBuyNow}
                     className="pd-buy-btn"
                   >
-                    <span>Buy Now</span>
+                    <span>Mua ngay</span>
                     <ArrowRight size={17} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product._id || product.id, product)}
-                    title={isWishlisted(product._id || product.id) ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                    title={isWishlisted(product._id || product.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
                     style={{
                       height: '48px',
                       minWidth: '48px',
@@ -603,39 +642,152 @@ const ProductDetail = () => {
           </div>
         </div>
 
-        {/* Tabbed Section: Reviews & Details */}
-        <section className="pd-tabs-section">
+        {/* Tabbed Section: Details & Customer Reviews */}
+        <section ref={tabsSectionRef} className="pd-tabs-section">
           <div className="pd-tabs-header">
+            <button
+              type="button"
+              onClick={() => setActiveTab('description')}
+              className={`pd-tab-btn ${activeTab === 'description' ? 'active' : ''}`}
+            >
+              <span>Mô tả chi tiết</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setActiveTab('reviews')}
               className={`pd-tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
             >
               <MessageSquare size={16} />
-              <span>Customer Reviews ({totalReviews})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('description')}
-              className={`pd-tab-btn ${activeTab === 'description' ? 'active' : ''}`}
-            >
-              <span>Details</span>
+              <span>Đánh giá khách hàng ({totalReviews})</span>
             </button>
           </div>
 
           <div className="pd-tab-panel">
-            {activeTab === 'reviews' ? (
+            {activeTab === 'reviews' ? (() => {
+              const starCounts = [5, 4, 3, 2, 1].map((s) => ({
+                star: s,
+                count: reviews.filter((r) => Number(r.rating) === s).length,
+              }));
+              const verifiedCount = reviews.filter((r) => r.verifiedPurchase).length;
+              const filteredReviews = reviews.filter((r) => {
+                if (reviewStarFilter === 'all') return true;
+                if (reviewStarFilter === 'verified') return Boolean(r.verifiedPurchase);
+                return Number(r.rating) === Number(reviewStarFilter);
+              });
+
+              return (
               <div className="pd-reviews-wrap">
-                <AIProductInsights
-                  productId={product._id || product.id}
-                  productName={product.name}
-                  reviewCount={totalReviews}
-                />
+                {/* Authentic 5★ -> 1★ Rating Breakdown Header */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(160px, 210px) 1fr',
+                    gap: '20px',
+                    padding: '20px',
+                    borderRadius: '14px',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--glass-border)',
+                    alignItems: 'center',
+                  }}
+                >
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '36px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1 }}>
+                      {Number(averageRating || 0).toFixed(1)}
+                      <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-muted)' }}> / 5</span>
+                    </div>
+                    <div style={{ display: 'inline-flex', gap: '3px', margin: '6px 0' }}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          size={15}
+                          fill={s <= Math.round(averageRating || 0) ? '#f59e0b' : 'none'}
+                          color={s <= Math.round(averageRating || 0) ? '#f59e0b' : 'var(--text-muted)'}
+                        />
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      {totalReviews} lượt đánh giá
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {starCounts.map(({ star, count }) => {
+                      const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewStarFilter(reviewStarFilter === star ? 'all' : star)}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '42px 1fr 38px',
+                            alignItems: 'center',
+                            gap: '10px',
+                            border: 'none',
+                            background: 'transparent',
+                            padding: '2px 0',
+                            cursor: 'pointer',
+                            color: 'var(--text-secondary)',
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', textAlign: 'left' }}>
+                            <span>{star}</span>
+                            <Star size={11} fill="#f59e0b" color="#f59e0b" />
+                          </span>
+                          <div style={{ height: '8px', borderRadius: '999px', background: 'var(--glass-border)', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: '#f59e0b', borderRadius: '999px' }} />
+                          </div>
+                          <span style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Filter Pills + On-Demand AI Summary Trigger */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    {[
+                      { id: 'all', label: `Tất cả (${totalReviews})` },
+                      { id: 'verified', label: `Đã mua hàng (${verifiedCount})` },
+                      ...[5, 4, 3, 2, 1].map((s) => ({ id: s, label: `${s} sao` })),
+                    ].map((pill) => {
+                      const active = reviewStarFilter === pill.id;
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => setReviewStarFilter(pill.id)}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '999px',
+                            border: `1px solid ${active ? '#2454F4' : 'var(--glass-border)'}`,
+                            background: active ? 'rgba(36, 84, 244, 0.12)' : 'var(--bg-secondary)',
+                            color: active ? '#2454F4' : 'var(--text-secondary)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {pill.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <AIProductInsights
+                    productId={product._id || product.id}
+                    productName={product.name}
+                    reviewCount={totalReviews}
+                  />
+                </div>
 
                 {/* Write Review Form */}
                 <div className="pd-review-form-box">
-                  <h3 className="pd-review-form-title">Write a Customer Review</h3>
+                  <h3 className="pd-review-form-title">Viết đánh giá của bạn</h3>
 
                   {reviewFeedback && (
                     <div
@@ -654,7 +806,7 @@ const ProductDetail = () => {
                   {user ? (
                     <form onSubmit={handleSubmitReview} className="pd-review-form">
                       <div>
-                        <span className="pd-form-label" id="pd-rating-label">Your Rating</span>
+                        <span className="pd-form-label" id="pd-rating-label">Mức độ hài lòng</span>
                         <div className="pd-star-picker" role="group" aria-labelledby="pd-rating-label">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <button
@@ -662,7 +814,7 @@ const ProductDetail = () => {
                               key={star}
                               onClick={() => setReviewRating(star)}
                               className="pd-star-btn"
-                              aria-label={`Rate ${star} stars`}
+                              aria-label={`Đánh giá ${star} sao`}
                             >
                               <Star
                                 size={22}
@@ -671,18 +823,18 @@ const ProductDetail = () => {
                               />
                             </button>
                           ))}
-                          <span className="pd-star-label">{reviewRating} / 5 Stars</span>
+                          <span className="pd-star-label">{reviewRating} / 5 sao</span>
                         </div>
                       </div>
 
                       <div>
-                        <label htmlFor="pd-review-comment" className="pd-form-label">Your Feedback</label>
+                        <label htmlFor="pd-review-comment" className="pd-form-label">Nhận xét chi tiết</label>
                         <textarea
                           id="pd-review-comment"
                           rows={3}
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder="Share your detailed thoughts, packaging quality, product finish..."
+                          placeholder="Chia sẻ cảm nhận về chất lượng sản phẩm, đóng gói, thời gian giao hàng..."
                           className="pd-textarea"
                         />
                       </div>
@@ -694,42 +846,46 @@ const ProductDetail = () => {
                           className="pd-submit-review-btn"
                         >
                           <Send size={15} />
-                          <span>{submittingReview ? 'Submitting...' : 'Post Review'}</span>
+                          <span>{submittingReview ? 'Đang gửi...' : 'Gửi đánh giá'}</span>
                         </button>
                       </div>
                     </form>
                   ) : (
                     <div className="pd-signin-prompt">
                       <span>
-                        Please sign in to your account to submit a review and rating for this product.
+                        Vui lòng đăng nhập tài khoản để gửi đánh giá cho sản phẩm này.
                       </span>
                       <button
                         type="button"
                         onClick={() => navigate('/login')}
                         className="pd-signin-btn"
                       >
-                        Sign In Now
+                        Đăng nhập ngay
                       </button>
                     </div>
                   )}
                 </div>
 
                 {/* Reviews List */}
-                {reviews.length === 0 ? (
+                {filteredReviews.length === 0 ? (
                   <div className="pd-empty-reviews">
                     <div className="ui-empty-icon">
                       <MessageSquare size={24} strokeWidth={1.6} />
                     </div>
                     <p style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                      No reviews yet for this product.
+                      {reviews.length === 0
+                        ? 'Chưa có đánh giá nào cho sản phẩm này.'
+                        : 'Không có đánh giá nào khớp bộ lọc đã chọn.'}
                     </p>
                     <p style={{ fontSize: '13px', marginTop: '4px' }}>
-                      Be the first customer to share your thoughts!
+                      {reviews.length === 0
+                        ? 'Hãy là người đầu tiên chia sẻ trải nghiệm của bạn!'
+                        : 'Thử chọn "Tất cả" để xem toàn bộ nhận xét.'}
                     </p>
                   </div>
                 ) : (
                   <div className="pd-review-list">
-                    {reviews.map((rev) => {
+                    {filteredReviews.map((rev) => {
                       const revId = rev.id || rev._id;
                       const isAuthorOrAdmin =
                         user &&
@@ -744,10 +900,10 @@ const ProductDetail = () => {
                           <div className="pd-review-top">
                             <div className="pd-review-author">
                               <div className="pd-author-avatar">
-                                {(rev.user?.name || 'C').charAt(0).toUpperCase()}
+                                {(rev.user?.name || 'K').charAt(0).toUpperCase()}
                               </div>
                               <span className="pd-author-name">
-                                {rev.user?.name || 'Customer'}
+                                {rev.user?.name || 'Khách hàng'}
                               </span>
                               {rev.verifiedPurchase && (
                                 <span
@@ -763,7 +919,7 @@ const ProductDetail = () => {
                                     border: '1px solid rgba(16, 185, 129, 0.28)',
                                   }}
                                 >
-                                  Verified Purchase
+                                  Đã mua hàng
                                 </span>
                               )}
                             </div>
@@ -772,7 +928,7 @@ const ProductDetail = () => {
                               <span className="pd-review-date">
                                 {rev.createdAt
                                   ? new Date(rev.createdAt).toLocaleDateString('vi-VN')
-                                  : 'Recently'}
+                                  : 'Gần đây'}
                               </span>
 
                               {isAuthorOrAdmin && (
@@ -784,23 +940,23 @@ const ProductDetail = () => {
                                       onClick={() => handleConfirmDeleteReview(revId)}
                                       className="pd-confirm-del-btn"
                                     >
-                                      {deletingReviewId === revId ? 'Deleting...' : 'Confirm'}
+                                      {deletingReviewId === revId ? 'Đang xóa...' : 'Xác nhận'}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
                                       className="pd-cancel-del-btn"
                                     >
-                                      Cancel
+                                      Hủy
                                     </button>
                                   </div>
                                 ) : (
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(revId)}
-                                    title="Delete review"
+                                    title="Xóa đánh giá"
                                     className="pd-trash-btn"
-                                    aria-label="Delete review"
+                                    aria-label="Xóa đánh giá"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -827,14 +983,15 @@ const ProductDetail = () => {
                   </div>
                 )}
               </div>
-            ) : (
+              );
+            })() : (
               <div>
-                <h3 className="pd-details-heading">Technical Specifications & Care</h3>
+                <h3 className="pd-details-heading">Thông số sản phẩm</h3>
                 <ul className="pd-details-list">
-                  <li>Brand: UCONEXT Official</li>
-                  <li>Origin: Vietnam / Genuine imported materials</li>
-                  <li>Storage: Store in a cool, dry place, avoid direct sunlight</li>
-                  <li>Warranty / Expiry: Refer to product packaging</li>
+                  <li>Thương hiệu: UCONEXT Chính hãng</li>
+                  <li>Xuất xứ: Việt Nam / Nhập khẩu chính ngạch</li>
+                  <li>Bảo quản: Nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp</li>
+                  <li>Đổi trả: Hỗ trợ đổi trả minh bạch trong 30 ngày</li>
                 </ul>
               </div>
             )}
@@ -846,14 +1003,14 @@ const ProductDetail = () => {
           <section className="pd-related-section">
             <div className="pd-related-header">
               <div>
-                <span className="pd-related-eyebrow">Curated For You</span>
-                <h2 className="pd-related-title">Related Products</h2>
+                <span className="pd-related-eyebrow">Gợi ý tương tự</span>
+                <h2 className="pd-related-title">Sản phẩm liên quan</h2>
               </div>
               <Link
                 to={categoryId ? `/products?categoryId=${categoryId}` : '/products'}
                 className="pd-related-view-all"
               >
-                <span>View All</span>
+                <span>Xem tất cả</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
@@ -871,8 +1028,8 @@ const ProductDetail = () => {
           <section className="pd-related-section">
             <div className="pd-related-header">
               <div>
-                <span className="pd-related-eyebrow">Your History</span>
-                <h2 className="pd-related-title">Recently Viewed</h2>
+                <span className="pd-related-eyebrow">Lịch sử xem</span>
+                <h2 className="pd-related-title">Sản phẩm vừa xem</h2>
               </div>
             </div>
 

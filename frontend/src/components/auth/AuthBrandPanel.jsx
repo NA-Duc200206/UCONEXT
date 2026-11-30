@@ -315,10 +315,10 @@ const AuthBrandPanel = () => {
             letterSpacing: '0.24em',
             textTransform: 'uppercase',
             color: 'rgba(219, 234, 254, 0.72)',
-            fontFamily: '"Inter", sans-serif',
+            fontFamily: 'var(--font-sans)',
           }}
         >
-          UCONEXT IDENTITY
+          TÀI KHOẢN UCONEXT
         </span>
         <span
           style={{
@@ -386,7 +386,7 @@ const AuthBrandPanel = () => {
           style={{
             display: 'inline-flex',
             alignItems: 'baseline',
-            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontFamily: 'var(--font-display)',
             fontSize: '32px',
             fontWeight: '800',
             letterSpacing: '-0.03em',
@@ -408,10 +408,10 @@ const AuthBrandPanel = () => {
             lineHeight: '1.35',
             color: 'rgba(226, 232, 240, 0.88)',
             margin: 0,
-            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontFamily: 'var(--font-display)',
           }}
         >
-          Connected living. Smarter choices.
+          Mua sắm thông minh. Kết nối phong cách sống.
         </p>
       </motion.div>
     </div>

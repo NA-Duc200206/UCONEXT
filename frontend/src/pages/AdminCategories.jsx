@@ -27,7 +27,7 @@ const AdminCategories = () => {
       const res = await api.categories.getAll();
       setCategories(res.categories || []);
     } catch (err) {
-      showToast(err.message || 'Failed to load categories.', 'error');
+      showToast(err.message || 'Không thể tải danh mục.', 'error');
     } finally {
       setLoading(false);
     }
@@ -35,7 +35,7 @@ const AdminCategories = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied.', 'error');
+      showToast('Bạn không có quyền truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -71,7 +71,7 @@ const AdminCategories = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      showToast('Category name is required.', 'warning');
+      showToast('Vui lòng nhập tên danh mục.', 'warning');
       return;
     }
 
@@ -79,15 +79,15 @@ const AdminCategories = () => {
     try {
       if (modalMode === 'edit' && editingId) {
         await api.categories.update(editingId, formData.name.trim(), formData.description.trim());
-        showToast('Category updated successfully.', 'success');
+        showToast('Đã cập nhật danh mục thành công.', 'success');
       } else {
         await api.categories.create(formData.name.trim(), formData.description.trim());
-        showToast('Category created successfully.', 'success');
+        showToast('Đã tạo danh mục mới thành công.', 'success');
       }
       setModalOpen(false);
       loadCategories();
     } catch (err) {
-      showToast(err.message || 'Failed to save category.', 'error');
+      showToast(err.message || 'Không thể lưu danh mục.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -97,11 +97,11 @@ const AdminCategories = () => {
     const id = cat.id || cat._id;
     try {
       await api.categories.delete(id);
-      showToast(`Category "${cat.name}" deleted.`, 'success');
+      showToast(`Đã xóa danh mục "${cat.name}".`, 'success');
       setConfirmDeleteId(null);
       loadCategories();
     } catch (err) {
-      showToast(err.message || 'Cannot delete category.', 'error');
+      showToast(err.message || 'Không thể xóa danh mục.', 'error');
     }
   };
 
@@ -149,10 +149,10 @@ const AdminCategories = () => {
             <span className="ui-icon-box-lg">
               <FolderTree size={20} strokeWidth={1.75} />
             </span>
-            Catalog Categories
+            Quản lý danh mục
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-            Manage storefront taxonomy ({categories.length} categories · {totalCatalogItems} active products).
+            Quản lý hệ thống phân loại cửa hàng ({categories.length} danh mục · {totalCatalogItems} sản phẩm đang bán).
           </p>
         </div>
 
@@ -162,7 +162,7 @@ const AdminCategories = () => {
           className="btn btn-primary"
           style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--brand)', color: '#fff' }}
         >
-          <Plus size={16} /> New Category
+          <Plus size={16} /> Thêm danh mục
         </button>
       </div>
 
@@ -180,8 +180,8 @@ const AdminCategories = () => {
         <Search size={17} color="var(--text-muted)" />
         <input
           type="search"
-          aria-label="Search categories"
-          placeholder="Search category name, slug, or description..."
+          aria-label="Tìm danh mục"
+          placeholder="Tìm theo tên danh mục, slug hoặc mô tả..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           style={{
@@ -197,7 +197,7 @@ const AdminCategories = () => {
           <button
             type="button"
             onClick={() => setSearchTerm('')}
-            aria-label="Clear search"
+            aria-label="Xóa tìm kiếm"
             style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
           >
             <X size={15} />
@@ -209,21 +209,21 @@ const AdminCategories = () => {
       <div className="admin-surface" style={{ padding: '20px', overflowX: 'auto' }}>
         {loading ? (
           <p style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
-            Loading categories...
+            Đang tải danh mục...
           </p>
         ) : filteredCategories.length === 0 ? (
           <p style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)' }}>
-            No matching categories found.
+            Không tìm thấy danh mục phù hợp.
           </p>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '12px' }}>Category Name</th>
-                <th style={{ padding: '12px' }}>Slug</th>
-                <th style={{ padding: '12px' }}>Description</th>
-                <th style={{ padding: '12px', textAlign: 'center' }}>Products</th>
-                <th style={{ padding: '12px', textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: '12px' }}>Tên danh mục</th>
+                <th style={{ padding: '12px' }}>Đường dẫn (Slug)</th>
+                <th style={{ padding: '12px' }}>Mô tả</th>
+                <th style={{ padding: '12px', textAlign: 'center' }}>Sản phẩm</th>
+                <th style={{ padding: '12px', textAlign: 'right' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -288,7 +288,7 @@ const AdminCategories = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Confirm
+                            Xác nhận
                           </button>
                           <button
                             type="button"
@@ -304,7 +304,7 @@ const AdminCategories = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Cancel
+                            Hủy
                           </button>
                         </div>
                       ) : (
@@ -315,15 +315,15 @@ const AdminCategories = () => {
                             className="btn btn-secondary"
                             style={{ padding: '6px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                           >
-                            <Pencil size={13} /> Edit
+                            <Pencil size={13} /> Sửa
                           </button>
                           <button
                             type="button"
                             disabled={count > 0}
                             title={
                               count > 0
-                                ? `Cannot delete while ${count} active products belong to this category`
-                                : 'Delete category'
+                                ? `Không thể xóa khi còn ${count} sản phẩm thuộc danh mục này`
+                                : 'Xóa danh mục'
                             }
                             onClick={() => setConfirmDeleteId(catId)}
                             style={{
@@ -341,7 +341,7 @@ const AdminCategories = () => {
                               gap: '5px',
                             }}
                           >
-                            <Trash2 size={13} /> Delete
+                            <Trash2 size={13} /> Xóa
                           </button>
                         </div>
                       )}
@@ -359,7 +359,7 @@ const AdminCategories = () => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={modalMode === 'edit' ? 'Edit category' : 'Create category'}
+          aria-label={modalMode === 'edit' ? 'Sửa danh mục' : 'Tạo danh mục mới'}
           style={{
             position: 'fixed',
             inset: 0,
@@ -375,11 +375,11 @@ const AdminCategories = () => {
           <div className="admin-surface-elevated" style={{ maxWidth: '480px', width: '100%', padding: '28px', borderRadius: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {modalMode === 'edit' ? 'Edit Category' : 'Create Category'}
+                {modalMode === 'edit' ? 'Chỉnh sửa danh mục' : 'Tạo danh mục mới'}
               </h2>
               <button
                 type="button"
-                aria-label="Close modal"
+                aria-label="Đóng hộp thoại"
                 onClick={() => setModalOpen(false)}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
@@ -390,13 +390,13 @@ const AdminCategories = () => {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label htmlFor="cat-name-input" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Category Name *
+                  Tên danh mục *
                 </label>
                 <input
                   id="cat-name-input"
                   type="text"
                   required
-                  placeholder="e.g. Smart Home, Audio"
+                  placeholder="VD: Nhà thông minh, Âm thanh"
                   value={formData.name}
                   onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   style={{
@@ -413,12 +413,12 @@ const AdminCategories = () => {
 
               <div>
                 <label htmlFor="cat-desc-input" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Description
+                  Mô tả
                 </label>
                 <textarea
                   id="cat-desc-input"
                   rows={3}
-                  placeholder="Short editorial description shown in catalog headers..."
+                  placeholder="Mô tả ngắn hiển thị ở tiêu đề danh mục..."
                   value={formData.description}
                   onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                   style={{
@@ -436,7 +436,7 @@ const AdminCategories = () => {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
                 <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary">
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
@@ -444,7 +444,7 @@ const AdminCategories = () => {
                   className="btn btn-primary"
                   style={{ background: 'var(--brand)', color: '#fff' }}
                 >
-                  {submitting ? 'Saving...' : modalMode === 'edit' ? 'Save Changes' : 'Create Category'}
+                  {submitting ? 'Đang lưu...' : modalMode === 'edit' ? 'Lưu thay đổi' : 'Tạo danh mục'}
                 </button>
               </div>
             </form>

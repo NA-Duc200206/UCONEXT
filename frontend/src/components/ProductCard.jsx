@@ -2,8 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { ShoppingCart, Star, Heart, Eye, Check } from 'lucide-react';
-import { formatVND, translateCategoryName, getSafeImageUrl, handleImageError } from '../utils/formatters';
+import { ShoppingCart, Star, Heart, Check } from 'lucide-react';
+import {
+  formatVND,
+  translateCategoryName,
+  getSafeImageUrl,
+  handleImageError,
+} from '../utils/formatters';
 
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
@@ -11,6 +16,7 @@ const ProductCard = ({ product }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const timerRef = useRef(null);
+
   const productId = product._id || product.id;
   const wishlisted = isWishlisted(productId);
 
@@ -20,11 +26,10 @@ const ProductCard = ({ product }) => {
     };
   }, []);
 
-  const formattedPrice = formatVND(product.price);
-
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (product.stock === 0) return;
     const defaultColor = product.options?.colors?.length > 0 ? product.options.colors[0] : null;
     const defaultSize = product.options?.sizes?.length > 0 ? product.options.sizes[0] : null;
     addToCart(product, 1, defaultColor, defaultSize);
@@ -33,12 +38,31 @@ const ProductCard = ({ product }) => {
     timerRef.current = setTimeout(() => setIsAdded(false), 1400);
   };
 
+  const handleToggleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWishlist(product);
+  };
+
   const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
-  const discountPercent = hasDiscount 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+  const discountPercent = hasDiscount
+    ? product.discountPercent ||
+      Math.max(1, Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100))
     : 0;
 
-  const hasRating = typeof product.rating === 'number' && product.rating > 0;
+  const ratingValue =
+    typeof product.ratingAverage === 'number'
+      ? product.ratingAverage
+      : typeof product.rating === 'number'
+        ? product.rating
+        : 0;
+  const reviewCount = typeof product.reviewCount === 'number' ? product.reviewCount : 0;
+  const hasRating = ratingValue > 0 && reviewCount > 0;
+  const isOutOfStock = product.stock === 0;
+  const isLowStock = typeof product.stock === 'number' && product.stock > 0 && product.stock <= 5;
+  const categoryName = translateCategoryName(
+    product.category?.name || product.categoryId?.name || ''
+  );
 
   return (
     <div
@@ -47,238 +71,292 @@ const ProductCard = ({ product }) => {
       style={{
         height: '100%',
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
       }}
     >
-      <Link 
-        to={`/product/${product._id || product.id}`} 
-        className="product-card-hover" 
+      <Link
+        to={`/product/${productId}`}
+        className="product-card-hover"
         style={{
           textDecoration: 'none',
           color: 'inherit',
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
-          minHeight: '400px',
-          padding: '16px',
+          padding: '10px',
           position: 'relative',
-          borderRadius: 'var(--radius-lg, 20px)',
-          background: 'var(--glass-bg)',
+          borderRadius: '14px',
+          background: 'var(--bg-secondary)',
           border: '1px solid',
-          borderColor: isHovered ? 'var(--brand, #2454F4)' : 'var(--glass-border)',
-          transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-          transform: isHovered ? 'translateY(-6px)' : 'translateY(0)',
-          boxShadow: isHovered ? '0 20px 40px -10px rgba(36, 84, 244, 0.18)' : '0 8px 24px -10px rgba(0,0,0,0.08)',
-          zIndex: isHovered ? 10 : 1
+          borderColor: isHovered ? 'rgba(148, 163, 184, 0.35)' : 'var(--glass-border)',
+          transition:
+            'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease',
+          transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
+          boxShadow: isHovered ? 'var(--card-hover-shadow)' : 'none',
+          zIndex: isHovered ? 5 : 1,
         }}
       >
         {/* Product Image Container */}
-        <div style={{
-          borderRadius: 'var(--radius-md, 14px)',
-          overflow: 'hidden',
-          position: 'relative',
-          paddingTop: '100%', // 1:1 Aspect Ratio
-          marginBottom: '16px',
-          background: 'var(--bg-secondary)'
-        }}>
-          <img 
-            src={getSafeImageUrl(product.image)} 
-            alt={product.name} 
+        <div
+          style={{
+            borderRadius: '10px',
+            overflow: 'hidden',
+            position: 'relative',
+            paddingTop: '100%',
+            marginBottom: '10px',
+            background: 'var(--bg-secondary)',
+          }}
+        >
+          <img
+            src={getSafeImageUrl(product.image)}
+            alt={product.name}
             loading="lazy"
             onError={handleImageError}
             style={{
               position: 'absolute',
-              top: 0,
-              left: 0,
+              inset: 0,
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
-              transform: isHovered ? 'scale(1.06)' : 'scale(1)'
+              transform: isHovered ? 'scale(1.04)' : 'scale(1)',
+              transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
+              opacity: isOutOfStock ? 0.55 : 1,
             }}
           />
-          
-          {/* Badges */}
-          <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', flexDirection: 'column', gap: '6px', zIndex: 2 }}>
+
+          {/* Top-left badges */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '8px',
+              left: '8px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              zIndex: 2,
+            }}
+          >
             {hasDiscount && (
-              <span style={{
-                background: '#0f172a', color: '#ffffff', fontSize: '11px', fontWeight: '700',
-                padding: '3px 8px', borderRadius: '4px', letterSpacing: '0.02em'
-              }}>
+              <span
+                style={{
+                  background: '#0f172a',
+                  color: '#ffffff',
+                  fontSize: '10.5px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
+                  borderRadius: '6px',
+                  letterSpacing: '0.01em',
+                }}
+              >
                 -{discountPercent}%
               </span>
             )}
-            {product.stock === 0 && (
-              <span style={{
-                background: 'var(--bg-primary)', color: 'var(--text-secondary)', fontSize: '11px', fontWeight: '700',
-                padding: '3px 8px', borderRadius: '4px', border: '1px solid var(--glass-border)', letterSpacing: '0.04em'
-              }}>
-                OUT OF STOCK
+            {isOutOfStock ? (
+              <span
+                style={{
+                  background: 'rgba(15, 23, 42, 0.78)',
+                  color: '#ffffff',
+                  fontSize: '10.5px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
+                  borderRadius: '6px',
+                }}
+              >
+                Hết hàng
               </span>
-            )}
+            ) : isLowStock ? (
+              <span
+                style={{
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  color: '#fbbf24',
+                  fontSize: '10.5px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
+                  borderRadius: '6px',
+                }}
+              >
+                Sắp hết
+              </span>
+            ) : null}
           </div>
 
-          {/* Hover Action Buttons */}
-          <div style={{
-            position: 'absolute',
-            bottom: '12px',
-            left: '0',
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            gap: '8px',
-            opacity: isHovered || wishlisted ? 1 : 0,
-            transform: isHovered || wishlisted ? 'translateY(0)' : 'translateY(10px)',
-            transition: 'opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            zIndex: 3
-          }}>
-            <button
-              type="button"
-              title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleWishlist(productId, product);
-              }}
-              style={{
-                width: '36px', height: '36px', borderRadius: '50%',
-                background: 'var(--glass-bg)', backdropFilter: 'blur(8px)',
-                border: wishlisted ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid var(--glass-border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: wishlisted ? 'var(--color-error)' : 'var(--text-primary)', cursor: 'pointer',
-                transition: 'color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.color = 'var(--color-error)';
-                e.currentTarget.style.borderColor = 'var(--color-error)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.color = wishlisted ? 'var(--color-error)' : 'var(--text-primary)';
-                e.currentTarget.style.borderColor = wishlisted ? 'rgba(239, 68, 68, 0.5)' : 'var(--glass-border)';
-              }}
-            >
-              <Heart size={15} fill={wishlisted ? '#ef4444' : 'none'} />
-            </button>
-            <span
-              title="View Details"
-              aria-hidden="true"
-              style={{
-                width: '36px', height: '36px', borderRadius: '50%',
-                background: 'var(--glass-bg)', backdropFilter: 'blur(8px)',
-                border: '1px solid var(--glass-border)',
-                display: isHovered ? 'flex' : 'none', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--text-primary)', cursor: 'pointer',
-                transition: 'color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-              }}
-            >
-              <Eye size={15} />
-            </span>
-          </div>
+          {/* Wishlist Heart */}
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            aria-label={wishlisted ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+            title={wishlisted ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+            style={{
+              position: 'absolute',
+              top: '8px',
+              right: '8px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '50%',
+              border: '1px solid var(--glass-border)',
+              background: 'var(--glass-bg)',
+              backdropFilter: 'blur(6px)',
+              color: wishlisted ? '#ef4444' : 'var(--text-secondary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 2,
+              opacity: isHovered || wishlisted ? 1 : 0,
+              transition: 'opacity 0.18s ease, color 0.15s ease',
+            }}
+          >
+            <Heart
+              size={14}
+              fill={wishlisted ? '#ef4444' : 'none'}
+              strokeWidth={1.75}
+            />
+          </button>
         </div>
 
-        <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-          <span style={{ fontSize: '11px', color: 'var(--brand)', fontWeight: '700', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
-            {translateCategoryName(product.category?.name || product.category || 'Featured')}
-          </span>
+        {/* Product Info */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            gap: '6px',
+            minWidth: 0,
+            padding: '2px 2px 0',
+          }}
+        >
+          {categoryName && (
+            <span
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 500,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                color: 'var(--text-muted)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {categoryName}
+            </span>
+          )}
 
-          <h3 style={{
-            fontSize: '15px',
-            fontWeight: '700',
-            marginBottom: '8px',
-            lineHeight: '1.4',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-            color: 'var(--text-primary)'
-          }}>
+          <h3
+            style={{
+              margin: '0 0 4px',
+              fontSize: '13.5px',
+              fontWeight: 500,
+              color: 'var(--text-primary)',
+              lineHeight: 1.44,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              minHeight: '39px',
+            }}
+          >
             {product.name}
           </h3>
 
+          {/* Rating row */}
           {hasRating && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-                {Array.from({ length: 5 }).map((_, i) => {
-                  const isFilled = i < Math.floor(product.rating);
-                  return (
-                    <Star 
-                      key={i} 
-                      size={13} 
-                      fill={isFilled ? '#f59e0b' : 'none'} 
-                      color={isFilled ? '#f59e0b' : 'var(--glass-border)'} 
-                    />
-                  );
-                })}
-              </div>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600' }}>
-                {product.rating.toFixed(1)} {product.reviewCount ? `(${product.reviewCount})` : ''}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '11.5px',
+                color: 'var(--text-secondary)',
+                fontWeight: 400,
+                marginBottom: '2px',
+              }}
+            >
+              <Star size={11.5} fill="#f59e0b" color="#f59e0b" />
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                {ratingValue.toFixed(1)}
               </span>
+              <span style={{ color: 'var(--text-muted)' }}>({reviewCount})</span>
             </div>
           )}
 
-          {/* Footer Info & Action */}
-          <div style={{
-            marginTop: 'auto',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            paddingTop: '12px',
-            borderTop: '1px solid var(--glass-border)'
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {hasDiscount && (
-                <span style={{ fontSize: '11px', textDecoration: 'line-through', color: 'var(--text-muted)', marginBottom: '2px' }}>
-                  {formatVND(product.originalPrice)}
-                </span>
-              )}
-              <span style={{ fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                {formattedPrice}
-              </span>
-            </div>
-            
-            {product.stock > 0 && (
-              <button 
-                onClick={handleAddToCart}
+          {/* Price + Add to Cart */}
+          <div
+            style={{
+              marginTop: 'auto',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--glass-border)',
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              gap: '8px',
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div
                 style={{
-                  width: isAdded ? 'auto' : '38px',
-                  minWidth: '38px',
-                  height: '38px',
-                  padding: isAdded ? '0 10px' : '0',
-                  borderRadius: '10px',
-                  background: isAdded ? 'var(--color-success)' : isHovered ? 'var(--brand)' : 'var(--glass-bg)',
-                  color: isAdded || isHovered ? '#ffffff' : 'var(--text-primary)',
-                  border: '1px solid',
-                  borderColor: isAdded ? 'var(--color-success)' : isHovered ? 'transparent' : 'var(--glass-border)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '4px',
-                  fontSize: '12px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease',
-                  boxShadow: isAdded
-                    ? '0 6px 16px rgba(16, 185, 129, 0.3)'
-                    : isHovered
-                    ? '0 6px 16px rgba(36, 84, 244, 0.3)'
-                    : 'none',
-                  transform: isAdded ? 'scale(1.05)' : 'scale(1)',
-                  flexShrink: 0
+                  fontSize: '15.5px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  fontVariantNumeric: 'tabular-nums',
+                  lineHeight: 1.25,
                 }}
-                title={isAdded ? 'Added to cart' : 'Add to cart'}
               >
-                {isAdded ? (
-                  <>
-                    <Check size={15} strokeWidth={2.5} />
-                    <span>Added</span>
-                  </>
-                ) : (
-                  <ShoppingCart size={15} />
-                )}
-              </button>
-            )}
+                {formatVND(product.price)}
+              </div>
+              {hasDiscount && (
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    color: 'var(--text-muted)',
+                    textDecoration: 'line-through',
+                    fontVariantNumeric: 'tabular-nums',
+                    marginTop: '3px',
+                  }}
+                >
+                  {formatVND(product.originalPrice)}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              aria-label={isOutOfStock ? 'Hết hàng' : `Thêm ${product.name} vào giỏ hàng`}
+              title={isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                border: '1px solid',
+                borderColor: isAdded
+                  ? '#10b981'
+                  : isHovered && !isOutOfStock
+                    ? 'var(--text-primary)'
+                    : 'var(--glass-border)',
+                background: isAdded
+                  ? '#10b981'
+                  : isHovered && !isOutOfStock
+                    ? 'var(--text-primary)'
+                    : 'var(--bg-elevated)',
+                color: isAdded
+                  ? '#ffffff'
+                  : isHovered && !isOutOfStock
+                    ? 'var(--bg-primary)'
+                    : isOutOfStock
+                      ? 'var(--text-muted)'
+                      : 'var(--text-primary)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: isOutOfStock ? 'not-allowed' : 'pointer',
+                flexShrink: 0,
+                transition: 'all 0.18s ease',
+              }}
+            >
+              {isAdded ? <Check size={14} strokeWidth={2.2} /> : <ShoppingCart size={14} />}
+            </button>
           </div>
         </div>
       </Link>

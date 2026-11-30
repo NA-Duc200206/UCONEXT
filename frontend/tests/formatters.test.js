@@ -4,6 +4,8 @@ import {
   formatDate,
   translateCategoryName,
   translateCategoryDesc,
+  formatOrderStatus,
+  formatTicketStatus,
   getCategoryEditorialImage,
   getSafeImageUrl,
   handleImageError,
@@ -11,13 +13,13 @@ import {
 } from '../src/utils/formatters.js';
 
 describe('formatters utility suite', () => {
-  it('formats VND currency accurately and handles non-numeric inputs safely', () => {
-    expect(formatVND(1500000)).toBe('1,500,000 VND');
-    expect(formatVND(299999.6)).toBe('300,000 VND');
-    expect(formatVND(0)).toBe('0 VND');
-    expect(formatVND(NaN)).toBe('0 VND');
-    expect(formatVND(null)).toBe('0 VND');
-    expect(formatVND(undefined)).toBe('0 VND');
+  it('formats VND currency in Vietnamese locale and handles non-numeric inputs safely', () => {
+    expect(formatVND(1500000)).toBe('1.500.000 ₫');
+    expect(formatVND(299999.6)).toBe('300.000 ₫');
+    expect(formatVND(0)).toBe('0 ₫');
+    expect(formatVND(NaN)).toBe('0 ₫');
+    expect(formatVND(null)).toBe('0 ₫');
+    expect(formatVND(undefined)).toBe('0 ₫');
   });
 
   it('formats valid ISO dates and returns empty string on invalid dates', () => {
@@ -26,14 +28,19 @@ describe('formatters utility suite', () => {
     expect(formatDate('2026-11-25T10:30:00.000Z')).toMatch(/2026/);
   });
 
-  it('maps UCONEXT category names, descriptions, and editorial imagery consistently', () => {
-    expect(translateCategoryName('Electronics')).toBe('Smart Technology');
-    expect(translateCategoryName('Home & Living')).toBe('Home Living');
-    expect(translateCategoryName('Audio')).toBe('Audio');
+  it('maps UCONEXT category names, descriptions, and statuses to Vietnamese consistently', () => {
+    expect(translateCategoryName('Electronics')).toBe('Công nghệ thông minh');
+    expect(translateCategoryName('Home & Living')).toBe('Đời sống');
+    expect(translateCategoryName('Audio')).toBe('Âm thanh');
+    expect(translateCategoryName('Fragrance')).toBe('Nước hoa');
+    expect(translateCategoryName('Watches')).toBe('Đồng hồ');
     expect(translateCategoryName('Custom Category')).toBe('Custom Category');
 
-    expect(translateCategoryDesc('Skincare')).toMatch(/Serums/);
-    expect(translateCategoryDesc('Unknown', 'Fallback copy')).toBe('Fallback copy');
+    expect(translateCategoryDesc('Skincare')).toMatch(/Serum/);
+    expect(translateCategoryDesc('Unknown', 'Mô tả mặc định')).toBe('Mô tả mặc định');
+
+    expect(formatOrderStatus('shipping')).toBe('Đang giao hàng');
+    expect(formatTicketStatus('resolved')).toBe('Đã giải quyết');
 
     expect(getCategoryEditorialImage('Watches')).toMatch(/images\.unsplash\.com/);
     expect(getCategoryEditorialImage('NonExistent')).toMatch(/images\.unsplash\.com/);

@@ -5,76 +5,103 @@ import GlowLogo from './GlowLogo';
 
 const Footer = () => {
   const { isDark } = useTheme();
+  const linkStyle = {
+    color: 'inherit',
+    textDecoration: 'none',
+    transition: 'opacity 0.2s ease',
+  };
 
   return (
-    <footer style={{
-      borderTop: `1px solid ${isDark ? 'var(--glass-border)' : 'rgba(36, 84, 244, 0.08)'}`,
-      background: 'var(--footer-bg)',
-      padding: '48px 48px 24px 48px',
-      marginTop: 'auto',
-      color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.7)',
-      fontSize: '14px'
-    }}>
-      <div style={{
-        maxWidth: '1560px',
-        margin: '0 auto',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '40px',
-        marginBottom: '40px'
-      }}>
+    <footer
+      style={{
+        borderTop: `1px solid ${isDark ? 'var(--glass-border)' : 'rgba(36, 84, 244, 0.08)'}`,
+        background: 'var(--footer-bg)',
+        padding: '48px 48px 24px 48px',
+        marginTop: 'auto',
+        color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.72)',
+        fontSize: '14px',
+      }}
+    >
+      <div
+        style={{
+          maxWidth: '1560px',
+          margin: '0 auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '40px',
+          marginBottom: '40px',
+        }}
+      >
         <div>
-          <div style={{ marginBottom: '16px' }}>
-            <GlowLogo size={32} fontSize="24px" color={isDark ? 'var(--text-primary)' : '#ffffff'} />
+          <div style={{ marginBottom: '14px' }}>
+            <GlowLogo size={30} fontSize="22px" color={isDark ? 'var(--text-primary)' : '#ffffff'} />
           </div>
-          <p style={{ lineHeight: '1.7', color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.7)', maxWidth: '320px' }}>
-            Curated multi-category shopping ecosystem. Connecting modern lifestyles with premium fashion, tech, accessories, and authentic cosmetics.
+          <p
+            style={{
+              lineHeight: '1.7',
+              color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.72)',
+              maxWidth: '320px',
+              margin: 0,
+            }}
+          >
+            Hệ sinh thái mua sắm đa danh mục chọn lọc — kết nối công nghệ thông minh, thời trang, phụ kiện và mỹ phẩm chính hãng với trải nghiệm thanh toán an toàn.
           </p>
         </div>
 
         <div>
-          <h4 style={{ color: '#ffffff', marginBottom: '16px', fontSize: '15px', fontWeight: '700' }}>
-            Explore
+          <h4 style={{ color: '#ffffff', margin: '0 0 14px', fontSize: '15px', fontWeight: '700' }}>
+            Khám phá
           </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <li><Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>Home</Link></li>
-            <li><Link to="/products" style={{ color: 'inherit', textDecoration: 'none' }}>All Products</Link></li>
-            <li><Link to="/cart" style={{ color: 'inherit', textDecoration: 'none' }}>Shopping Cart</Link></li>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <li><Link to="/" style={linkStyle}>Trang chủ</Link></li>
+            <li><Link to="/products" style={linkStyle}>Tất cả sản phẩm</Link></li>
+            <li><Link to="/deals" style={linkStyle}>Ưu đãi</Link></li>
+            <li><Link to="/about" style={linkStyle}>Về UCONEXT</Link></li>
+            <li><Link to="/cart" style={linkStyle}>Giỏ hàng</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 style={{ color: '#ffffff', marginBottom: '16px', fontSize: '15px', fontWeight: '700' }}>
-            Customer Policies
+          <h4 style={{ color: '#ffffff', margin: '0 0 14px', fontSize: '15px', fontWeight: '700' }}>
+            Chính sách
           </h4>
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <li>Privacy, Data Security Policy</li>
-            <li>Nationwide Shipping Policy</li>
-            <li>30-Day Transparent Returns</li>
-            <li>Secure VNPAY Payment Gateway</li>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <li><Link to="/terms" style={linkStyle}>Điều khoản sử dụng</Link></li>
+            <li><Link to="/privacy" style={linkStyle}>Chính sách bảo mật</Link></li>
+            <li><Link to="/policies#shipping" style={linkStyle}>Chính sách vận chuyển</Link></li>
+            <li><Link to="/policies#returns" style={linkStyle}>Chính sách đổi trả</Link></li>
+            <li><Link to="/policies#payment" style={linkStyle}>Phương thức thanh toán</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 style={{ color: '#ffffff', marginBottom: '16px', fontSize: '15px', fontWeight: '700' }}>
-            Customer Support
+          <h4 style={{ color: '#ffffff', margin: '0 0 14px', fontSize: '15px', fontWeight: '700' }}>
+            Chăm sóc khách hàng
           </h4>
-          <p style={{ lineHeight: '1.6', marginBottom: '8px' }}>Email: support@uconext.vn</p>
-          <p style={{ lineHeight: '1.6', marginBottom: '8px' }}>Support Hotline: 1900 6868</p>
-          <p style={{ lineHeight: '1.6' }}>Hours: 08:00 – 21:00 (Mon – Sun)</p>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <li><Link to="/support" style={linkStyle}>Trung tâm trợ giúp</Link></li>
+            <li><Link to="/support#faq" style={linkStyle}>Câu hỏi thường gặp</Link></li>
+            <li><Link to="/support#contact" style={linkStyle}>Gửi yêu cầu hỗ trợ</Link></li>
+            <li><Link to="/support#track" style={linkStyle}>Tra cứu phiếu hỗ trợ</Link></li>
+            <li><Link to="/orders" style={linkStyle}>Theo dõi đơn hàng</Link></li>
+          </ul>
+          <p style={{ lineHeight: '1.6', margin: '0 0 4px', fontSize: '13px' }}>Email: support@uconext.vn</p>
+          <p style={{ lineHeight: '1.6', margin: '0 0 4px', fontSize: '13px' }}>Tổng đài: 1900 6868 (08:00 – 21:00)</p>
         </div>
       </div>
 
-      <div style={{
-        maxWidth: '1560px',
-        margin: '0 auto',
-        textAlign: 'center',
-        paddingTop: '20px',
-        borderTop: '1px solid var(--footer-border)',
-        fontSize: '12px',
-        color: isDark ? 'var(--text-muted)' : 'rgba(255,255,255,0.45)'
-      }}>
-        © 2026 UCONEXT • UTILITIES • CONNECT • TRENDS. All rights reserved. Secure checkout integrated with VNPAY Sandbox.
+      <div
+        style={{
+          maxWidth: '1440px',
+          margin: '0 auto',
+          textAlign: 'center',
+          paddingTop: '18px',
+          borderTop: '1px solid var(--footer-border)',
+          fontSize: '12px',
+          color: isDark ? 'var(--text-muted)' : 'rgba(255,255,255,0.5)',
+        }}
+      >
+        © 2026 UCONEXT • Tiện ích • Kết nối • Xu hướng. Bảo lưu mọi quyền. Thanh toán bảo mật qua VNPAY và COD.
       </div>
     </footer>
   );

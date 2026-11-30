@@ -220,6 +220,9 @@ export const api = {
     getRecentlyViewed: () => request('/auth/recently-viewed'),
     addRecentlyViewed: (productId) => request(`/auth/recently-viewed/${productId}`, { method: 'POST' }),
     clearRecentlyViewed: () => request('/auth/recently-viewed', { method: 'DELETE' }),
+    getVouchers: () => request('/auth/vouchers'),
+    saveVoucher: (couponId) => request(`/auth/vouchers/${couponId}`, { method: 'POST' }),
+    removeVoucher: (couponId) => request(`/auth/vouchers/${couponId}`, { method: 'DELETE' }),
     getAllUsers: () => request('/auth/users'),
     updateUserRole: (id, role) => request(`/auth/users/${id}/role`, { method: 'PUT', body: { role } }),
   },
@@ -302,9 +305,38 @@ export const api = {
 
   // Reviews
   reviews: {
+    getMine: () => request('/reviews/mine'),
     getByProductId: (productId) => request(`/reviews/product/${productId}`),
     add: (reviewData) => request('/reviews', { method: 'POST', body: reviewData }),
     delete: (id) => request(`/reviews/${id}`, { method: 'DELETE' }),
+  },
+
+  // Campaigns (Promotions & Flash Sales)
+  campaigns: {
+    getActive: () => request('/campaigns/active'),
+    getAll: () => request('/campaigns'),
+    create: (data) => request('/campaigns', { method: 'POST', body: data }),
+    update: (id, data) => request(`/campaigns/${id}`, { method: 'PUT', body: data }),
+    delete: (id) => request(`/campaigns/${id}`, { method: 'DELETE' }),
+  },
+
+  // Support Tickets
+  support: {
+    createTicket: (data) => request('/support/tickets', { method: 'POST', body: data }),
+    lookupTicket: (ticketCode, email) =>
+      request('/support/tickets/lookup', { method: 'POST', body: { ticketCode, email } }),
+    getMyTickets: () => request('/support/tickets/mine'),
+    getAllTickets: (params = {}) => {
+      const query = new URLSearchParams();
+      Object.keys(params).forEach((key) => {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+          query.append(key, params[key]);
+        }
+      });
+      const qs = query.toString();
+      return request(`/support/tickets${qs ? `?${qs}` : ''}`);
+    },
+    updateTicket: (id, data) => request(`/support/tickets/${id}`, { method: 'PATCH', body: data }),
   },
 
   // Wishlist

@@ -3,17 +3,17 @@ import { api } from '../services/api';
 import { subscribeToEvent } from '../services/socket';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { formatVND, getSafeImageUrl, handleImageError } from '../utils/formatters';
+import { formatVND, formatOrderStatus, getSafeImageUrl, handleImageError } from '../utils/formatters';
 import { Package, Calendar, CreditCard, ShoppingBag, AlertTriangle, Tag, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const ORDER_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'processing', label: 'Processing', statuses: ['confirmed', 'packaging', 'paid'] },
-  { key: 'shipping', label: 'Shipped', statuses: ['shipping'] },
-  { key: 'delivered', label: 'Delivered', statuses: ['delivered', 'completed'] },
-  { key: 'cancelled', label: 'Cancelled', statuses: ['cancelled', 'refund_requested', 'refund_completed'] },
+  { key: 'all', label: 'Tất cả' },
+  { key: 'pending', label: 'Chờ xác nhận' },
+  { key: 'processing', label: 'Đang xử lý', statuses: ['confirmed', 'packaging', 'paid'] },
+  { key: 'shipping', label: 'Đang giao', statuses: ['shipping'] },
+  { key: 'delivered', label: 'Đã giao', statuses: ['delivered', 'completed'] },
+  { key: 'cancelled', label: 'Đã hủy / Hoàn tiền', statuses: ['cancelled', 'refund_requested', 'refund_completed'] },
 ];
 
 const MyOrders = () => {
@@ -35,7 +35,7 @@ const MyOrders = () => {
         const res = await api.orders.getMyOrders();
         setOrders(res.orders || []);
       } catch (err) {
-        showToast(err.message || 'Failed to load orders.', 'error');
+        showToast(err.message || 'Không thể tải danh sách đơn hàng.', 'error');
       } finally {
         setLoading(false);
       }
@@ -56,7 +56,7 @@ const MyOrders = () => {
         const matched = prev.some((o) => o.id === updatedOrder.id || o._id === updatedOrder._id);
         if (!matched) return prev;
         showToast(
-          `Order #${String(updatedOrder.id || updatedOrder._id).slice(-6)} status updated to ${updatedOrder.status}.`,
+          `Đơn hàng #${String(updatedOrder.id || updatedOrder._id).slice(-6)} vừa cập nhật trạng thái: ${formatOrderStatus(updatedOrder.status)}.`,
           'info'
         );
         return prev.map((o) =>
@@ -91,10 +91,10 @@ const MyOrders = () => {
   const formatCurrency = formatVND;
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('vi-VN', {
       year: 'numeric',
-      month: 'long',
-      day: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -103,34 +103,34 @@ const MyOrders = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'pending':
-        return <span className="badge badge-warning">Pending</span>;
+        return <span className="badge badge-warning">Chờ xác nhận</span>;
       case 'confirmed':
       case 'packaging':
       case 'paid':
-        return <span className="badge badge-secondary">Processing</span>;
+        return <span className="badge badge-secondary">Đang xử lý</span>;
       case 'shipping':
-        return <span className="badge badge-primary">Shipped</span>;
+        return <span className="badge badge-primary">Đang giao hàng</span>;
       case 'delivered':
       case 'completed':
-        return <span className="badge badge-success">Delivered</span>;
+        return <span className="badge badge-success">Đã giao</span>;
       case 'cancelled':
-        return <span className="badge badge-error">Cancelled</span>;
+        return <span className="badge badge-error">Đã hủy</span>;
       case 'refund_requested':
-        return <span className="badge badge-warning">Refund Requested</span>;
+        return <span className="badge badge-warning">Yêu cầu hoàn tiền</span>;
       case 'refund_completed':
-        return <span className="badge badge-secondary">Refunded</span>;
+        return <span className="badge badge-secondary">Đã hoàn tiền</span>;
       default:
-        return <span className="badge">{status}</span>;
+        return <span className="badge">{formatOrderStatus(status)}</span>;
     }
   };
 
   const handlePayNow = async (orderId) => {
     try {
-      showToast('Creating payment link...', 'info');
+      showToast('Đang tạo liên kết thanh toán...', 'info');
       const res = await api.payments.createPaymentUrl(orderId);
       window.location.href = res.paymentUrl;
     } catch (err) {
-      showToast(err.message || 'Failed to create payment portal.', 'error');
+      showToast(err.message || 'Không thể khởi tạo cổng thanh toán.', 'error');
     }
   };
 
@@ -138,11 +138,11 @@ const MyOrders = () => {
     setCancellingId(orderId);
     try {
       await api.orders.cancelOrder(orderId);
-      showToast('Order cancelled successfully.', 'success');
+      showToast('Đã hủy đơn hàng thành công.', 'success');
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o)));
       setConfirmCancelId(null);
     } catch (err) {
-      showToast(err.message || 'Failed to cancel order.', 'error');
+      showToast(err.message || 'Không thể hủy đơn hàng.', 'error');
     } finally {
       setCancellingId(null);
     }
@@ -152,14 +152,14 @@ const MyOrders = () => {
     setRefundingId(orderId);
     try {
       const res = await api.orders.requestRefund(orderId, refundReason);
-      showToast('Refund request submitted successfully.', 'success');
+      showToast('Đã gửi yêu cầu hoàn tiền thành công.', 'success');
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, ...(res.order || {}), status: 'refund_requested' } : o))
       );
       setConfirmRefundId(null);
       setRefundReason('');
     } catch (err) {
-      showToast(err.message || 'Failed to submit refund request.', 'error');
+      showToast(err.message || 'Không thể gửi yêu cầu hoàn tiền.', 'error');
     } finally {
       setRefundingId(null);
     }
@@ -168,7 +168,7 @@ const MyOrders = () => {
   if (loading) {
     return (
       <div className="orders-page-container" style={{ textAlign: 'center', paddingTop: '60px' }}>
-        <p style={{ color: 'var(--text-secondary)' }}>Loading orders...</p>
+        <p style={{ color: 'var(--text-secondary)' }}>Đang tải đơn hàng...</p>
       </div>
     );
   }
@@ -180,10 +180,10 @@ const MyOrders = () => {
           <Package size={26} strokeWidth={1.6} />
         </div>
         <h2 style={{ fontSize: '24px', color: 'var(--text-primary)', marginBottom: '12px', fontWeight: '700' }}>
-          You have no orders yet
+          Bạn chưa có đơn hàng nào
         </h2>
         <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '15px' }}>
-          Your order history will appear here once you make a purchase.
+          Lịch sử đặt hàng sẽ hiển thị tại đây ngay sau khi bạn hoàn tất giao dịch đầu tiên.
         </p>
         <Link
           to="/products"
@@ -198,7 +198,7 @@ const MyOrders = () => {
             border: 'none',
           }}
         >
-          <ShoppingBag size={16} /> Shop Now
+          <ShoppingBag size={16} /> Mua sắm ngay
         </Link>
         <style>{`
           .orders-page-container {
@@ -222,15 +222,15 @@ const MyOrders = () => {
       <div style={{ maxWidth: '960px', margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
           <h1 style={{ fontSize: '32px', fontWeight: '800', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-            My Orders
+            Đơn hàng của tôi
           </h1>
           <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: '600' }}>
-            {orders.length} total orders
+            Tổng cộng {orders.length} đơn hàng
           </span>
         </div>
 
         {/* Status Filter Tabs */}
-        <div className="orders-tabs" role="tablist" aria-label="Filter orders by status">
+        <div className="orders-tabs" role="tablist" aria-label="Lọc đơn hàng theo trạng thái">
           {ORDER_TABS.map((tab) => {
             const isActive = activeTab === tab.key;
             const count = tabCounts[tab.key] || 0;
@@ -260,7 +260,7 @@ const MyOrders = () => {
             style={{ padding: '48px 24px', borderRadius: '18px', textAlign: 'center', marginTop: '20px' }}
           >
             <p style={{ color: 'var(--text-secondary)', fontSize: '15px', marginBottom: '12px' }}>
-              No orders found in this status.
+              Không có đơn hàng nào ở trạng thái này.
             </p>
             <button
               type="button"
@@ -268,7 +268,7 @@ const MyOrders = () => {
               className="btn btn-secondary"
               style={{ fontSize: '13px', padding: '8px 18px' }}
             >
-              Show All Orders
+              Xem tất cả đơn hàng
             </button>
           </div>
         ) : (
@@ -304,7 +304,7 @@ const MyOrders = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: '700', fontSize: '15px', color: 'var(--text-primary)' }}>
-                        Order #{order.id}
+                        Đơn hàng #{order.id}
                       </span>
                       {getStatusBadge(order.status)}
                     </div>
@@ -347,9 +347,9 @@ const MyOrders = () => {
                             {item.product?.name}
                           </h4>
                           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                            <span>Quantity: {item.quantity}</span>
-                            {item.color && <span>• Color: {item.color}</span>}
-                            {item.size && <span>• Size: {item.size}</span>}
+                            <span>Số lượng: {item.quantity}</span>
+                            {item.color && <span>• Màu: {item.color}</span>}
+                            {item.size && <span>• Cỡ: {item.size}</span>}
                           </div>
                         </div>
                         <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)' }}>
@@ -375,14 +375,14 @@ const MyOrders = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <div style={{ fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <CreditCard size={14} />
-                        <span>Payment: {order.paymentMethod === 'vnpay' ? 'VNPAY Online' : 'COD (Cash on Delivery)'}</span>
-                        <span>({order.paymentStatus === 'paid' ? 'Paid' : 'Unpaid'})</span>
+                        <span>Thanh toán: {order.paymentMethod === 'vnpay' ? 'VNPAY trực tuyến' : 'COD (Thanh toán khi nhận hàng)'}</span>
+                        <span>({order.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'})</span>
                       </div>
                       {(order.couponCode || order.discountAmount > 0) && (
                         <div style={{ fontSize: '12px', color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600' }}>
                           <Tag size={13} />
                           <span>
-                            Coupon {order.couponCode ? `"${order.couponCode}"` : 'Applied'}: -{formatCurrency(order.discountAmount || 0)}
+                            Mã giảm giá {order.couponCode ? `"${order.couponCode}"` : 'đã áp dụng'}: -{formatCurrency(order.discountAmount || 0)}
                           </span>
                         </div>
                       )}
@@ -390,7 +390,7 @@ const MyOrders = () => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Total Payment: </span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Tổng thanh toán: </span>
                         <span style={{ fontSize: '16px', fontWeight: '800', color: 'var(--brand)' }}>
                           {formatCurrency(order.totalAmount)}
                         </span>
@@ -409,7 +409,7 @@ const MyOrders = () => {
                             border: 'none',
                           }}
                         >
-                          Pay Now
+                          Thanh toán ngay
                         </button>
                       )}
 
@@ -425,7 +425,7 @@ const MyOrders = () => {
                             borderColor: 'rgba(239, 68, 68, 0.3)',
                           }}
                         >
-                          Cancel Order
+                          Hủy đơn hàng
                         </button>
                       )}
 
@@ -447,7 +447,7 @@ const MyOrders = () => {
                             borderColor: 'rgba(245, 158, 11, 0.35)',
                           }}
                         >
-                          <RotateCcw size={13} /> Request Refund
+                          <RotateCcw size={13} /> Yêu cầu hoàn tiền
                         </button>
                       )}
                     </div>
@@ -471,7 +471,7 @@ const MyOrders = () => {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444', fontSize: '13px', fontWeight: '600' }}>
                         <AlertTriangle size={16} />
-                        <span>Are you sure you want to cancel Order #{order.id}?</span>
+                        <span>Bạn có chắc muốn hủy đơn hàng #{order.id}?</span>
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
@@ -481,7 +481,7 @@ const MyOrders = () => {
                           className="btn btn-secondary"
                           style={{ padding: '6px 14px', fontSize: '12px' }}
                         >
-                          Keep Order
+                          Giữ đơn hàng
                         </button>
                         <button
                           type="button"
@@ -497,7 +497,7 @@ const MyOrders = () => {
                             fontWeight: '700',
                           }}
                         >
-                          {isCancelling ? 'Cancelling...' : 'Confirm Cancel'}
+                          {isCancelling ? 'Đang hủy...' : 'Xác nhận hủy'}
                         </button>
                       </div>
                     </div>
@@ -507,7 +507,7 @@ const MyOrders = () => {
                   {isConfirmingRefund && (
                     <div
                       role="region"
-                      aria-label="Refund request"
+                      aria-label="Yêu cầu hoàn tiền"
                       style={{
                         display: 'flex',
                         flexDirection: 'column',
@@ -520,14 +520,14 @@ const MyOrders = () => {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontSize: '13px', fontWeight: '600' }}>
                         <RotateCcw size={15} />
-                        <span>Request a refund for Order #{order.id}</span>
+                        <span>Gửi yêu cầu hoàn tiền cho đơn hàng #{order.id}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <input
                           type="text"
                           value={refundReason}
                           onChange={(e) => setRefundReason(e.target.value)}
-                          placeholder="Reason for refund (optional)..."
+                          placeholder="Lý do hoàn tiền (không bắt buộc)..."
                           disabled={isRefunding}
                           style={{
                             flex: 1,
@@ -552,7 +552,7 @@ const MyOrders = () => {
                             className="btn btn-secondary"
                             style={{ padding: '7px 14px', fontSize: '12px' }}
                           >
-                            Cancel
+                            Hủy
                           </button>
                           <button
                             type="button"
@@ -568,7 +568,7 @@ const MyOrders = () => {
                               fontWeight: '700',
                             }}
                           >
-                            {isRefunding ? 'Submitting...' : 'Submit Refund Request'}
+                            {isRefunding ? 'Đang gửi...' : 'Gửi yêu cầu hoàn tiền'}
                           </button>
                         </div>
                       </div>

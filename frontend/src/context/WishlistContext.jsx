@@ -52,7 +52,7 @@ export const WishlistProvider = ({ children }) => {
   const toggleWishlist = useCallback(
     async (productId, productObj = null) => {
       if (!userId) {
-        showToast('Please sign in to save items to your wishlist.', 'info');
+        showToast('Vui lòng đăng nhập để lưu sản phẩm yêu thích.', 'info');
         navigate('/login');
         return false;
       }
@@ -77,13 +77,13 @@ export const WishlistProvider = ({ children }) => {
           setWishlistProducts(res.wishlist);
         }
         showToast(
-          res.wishlisted ? 'Added to wishlist' : 'Removed from wishlist',
+          res.wishlisted ? 'Đã thêm vào danh sách yêu thích' : 'Đã bỏ khỏi danh sách yêu thích',
           res.wishlisted ? 'success' : 'info'
         );
         return res.wishlisted;
       } catch (err) {
         setWishlistProducts(previous);
-        showToast(err.message || 'Failed to update wishlist.', 'error');
+        showToast(err.message || 'Không thể cập nhật danh sách yêu thích.', 'error');
         return currentlyWishlisted;
       }
     },
@@ -103,10 +103,10 @@ export const WishlistProvider = ({ children }) => {
         if (Array.isArray(res.wishlist)) {
           setWishlistProducts(res.wishlist);
         }
-        showToast('Removed from wishlist', 'info');
+        showToast('Đã bỏ khỏi danh sách yêu thích', 'info');
       } catch (err) {
         setWishlistProducts(previous);
-        showToast(err.message || 'Failed to remove from wishlist.', 'error');
+        showToast(err.message || 'Không thể xóa khỏi danh sách yêu thích.', 'error');
       }
     },
     [userId, wishlistProducts, showToast]

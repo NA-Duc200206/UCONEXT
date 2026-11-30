@@ -1,91 +1,151 @@
 /**
- * Format number to currency format (VND)
+ * Format number to Vietnamese currency format (VND)
  * @param {number} amount
- * @returns {string} e.g. "1,500,000 VND"
+ * @returns {string} e.g. "1.500.000 ₫"
  */
 export function formatVND(amount) {
-  if (typeof amount !== 'number' || isNaN(amount)) {
-    return '0 VND';
+  if (typeof amount !== 'number' || Number.isNaN(amount)) {
+    return '0 ₫';
   }
-  return `${new Intl.NumberFormat('en-US').format(Math.round(amount))} VND`;
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
 }
 
 /**
- * Format ISO date string to localized readable datetime
+ * Format ISO date string to localized readable datetime (Vietnamese)
  * @param {string|Date} date
- * @returns {string} e.g. "Nov 8, 2026, 14:30"
+ * @returns {string}
  */
 export function formatDate(date) {
   if (!date) return '';
   const d = new Date(date);
-  if (isNaN(d.getTime())) return '';
+  if (Number.isNaN(d.getTime())) return '';
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('vi-VN', {
     year: 'numeric',
-    month: 'short',
-    day: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function formatShortDate(date) {
+  if (!date) return '';
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+
+  return new Intl.DateTimeFormat('vi-VN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(d);
 }
 
 /**
- * Standard category display names in English
+ * Vietnamese category display names
  */
 export function translateCategoryName(name = '') {
   const map = {
-    'Cosmetics': 'Beauty',
-    'Beauty': 'Beauty',
-    'Fashion': 'Fashion',
-    'Accessories': 'Watches',
-    'Watches': 'Watches',
-    'Bags, Eyewear': 'Bags, Eyewear',
-    'Bags, Luggage': 'Bags, Luggage',
-    'Eyewear, Jewelry': 'Eyewear, Jewelry',
-    'Electronics': 'Smart Technology',
-    'Computing': 'Computing',
-    'Laptops, Tablets': 'Laptops, Tablets',
-    'Monitors, Desk': 'Monitors, Desk',
-    'Audio': 'Audio',
-    'Tech Gear': 'Tech Gear',
-    'Charging, Storage': 'Charging, Storage',
-    'Tops, Shirts': 'Tops, Shirts',
-    'Outerwear': 'Outerwear',
-    'Bottoms, Dresses': 'Bottoms, Dresses',
-    'Skincare': 'Skincare',
-    'Fragrance': 'Fragrance',
-    'Makeup, Hair': 'Makeup, Hair',
-    'Kitchen, Coffee': 'Kitchen, Coffee',
-    'Home & Living': 'Home Living',
-    'Home Living': 'Home Living'
+    Cosmetics: 'Làm đẹp',
+    Beauty: 'Làm đẹp',
+    Fashion: 'Thời trang',
+    Accessories: 'Đồng hồ',
+    Watches: 'Đồng hồ',
+    'Bags, Eyewear': 'Phụ kiện',
+    'Bags, Luggage': 'Túi xách',
+    'Eyewear, Jewelry': 'Kính mắt',
+    Electronics: 'Công nghệ thông minh',
+    'Smart Technology': 'Công nghệ thông minh',
+    Computing: 'Máy tính',
+    'Laptops, Tablets': 'Laptop',
+    'Monitors, Desk': 'Góc làm việc',
+    Audio: 'Âm thanh',
+    'Tech Gear': 'Phụ kiện công nghệ',
+    'Charging, Storage': 'Phụ kiện công nghệ',
+    'Tops, Shirts': 'Áo thời trang',
+    Outerwear: 'Áo khoác',
+    'Bottoms, Dresses': 'Quần thời trang',
+    Skincare: 'Chăm sóc da',
+    Fragrance: 'Nước hoa',
+    'Makeup, Hair': 'Trang điểm',
+    'Kitchen, Coffee': 'Nhà bếp',
+    'Home & Living': 'Đời sống',
+    'Home Living': 'Đời sống',
   };
   return map[name] || name;
 }
 
 /**
- * Category descriptions in English
+ * Category descriptions in Vietnamese
  */
 export function translateCategoryDesc(name = '', fallback = '') {
   const map = {
-    'Cosmetics': 'Dermatological skincare, refined fragrances and authenticated cosmetics',
-    'Skincare': 'Serums, moisturizers, cleansers and daily UV protection',
-    'Fragrance': 'Signature Eau de Parfum and cologne compositions',
-    'Makeup, Hair': 'Lip care, complexion essentials and nourishing hair oils',
-    'Tops, Shirts': 'Tees, polo shirts, knitwear and tailored poplin shirts',
-    'Outerwear': 'Trench coats, leather jackets, blazers and insulated vests',
-    'Bottoms, Dresses': 'Selvedge denim, tailored trousers, joggers and dresses',
-    'Watches': 'Mechanical, automatic and smart timepieces',
-    'Bags, Luggage': 'Backpacks, slings, leather wallets and cabin luggage',
-    'Eyewear, Jewelry': 'Designer sunglasses, fine jewelry and leather belts',
-    'Laptops, Tablets': 'Ultrabooks, tablets and e-readers built for portable power',
-    'Monitors, Desk': 'Studio displays, mechanical keyboards and precision mice',
-    'Audio': 'Wireless headphones, earbuds, microphones and speakers',
-    'Charging, Storage': 'GaN chargers, power banks, portable SSDs and action cameras',
-    'Kitchen, Coffee': 'Specialty coffee gear, cast iron cookware and appliances',
-    'Home & Living': 'Modern living essentials engineered for aesthetic comfort',
-    'Home Living': 'Smart home vacuums, air purifiers, lighting and bedding'
+    Cosmetics: 'Chăm sóc da chuyên sâu, nước hoa cao cấp và mỹ phẩm chính hãng',
+    Skincare: 'Serum, kem dưỡng ẩm, sữa rửa mặt và chống nắng hằng ngày',
+    Fragrance: 'Nước hoa Eau de Parfum và Cologne lưu hương tinh tế',
+    'Makeup, Hair': 'Son môi, phấn nền và tinh dầu dưỡng tóc cao cấp',
+    'Tops, Shirts': 'Áo thun, polo, áo len và sơ mi cắt may tinh tế',
+    Outerwear: 'Áo khoác dáng dài, áo da, blazer và áo giữ nhiệt',
+    'Bottoms, Dresses': 'Quần jeans, quần âu, jogger và đầm thiết kế',
+    Watches: 'Đồng hồ cơ, automatic và đồng hồ thông minh',
+    'Bags, Luggage': 'Balo, túi đeo chéo, ví da và vali cabin cao cấp',
+    'Eyewear, Jewelry': 'Kính râm thiết kế, trang sức tinh xảo và thắt lưng da',
+    'Laptops, Tablets': 'Ultrabook, máy tính bảng và máy đọc sách gọn nhẹ',
+    'Monitors, Desk': 'Màn hình đồ họa, bàn phím cơ và chuột chuẩn xác',
+    Audio: 'Tai nghe không dây, earbuds, micro và loa di động',
+    'Charging, Storage': 'Sạc nhanh GaN, pin dự phòng, ổ cứng SSD và camera hành động',
+    'Kitchen, Coffee': 'Dụng cụ pha cà phê thủ công, nồi gang và thiết bị bếp',
+    'Home & Living': 'Tiện ích gia đình hiện đại, tối giản và bền bỉ',
+    'Home Living': 'Máy hút bụi thông minh, lọc không khí, đèn và chăn ga cao cấp',
   };
   return map[name] || fallback || '';
+}
+
+export function formatOrderStatus(status = '') {
+  const map = {
+    pending: 'Chờ xác nhận',
+    confirmed: 'Đã xác nhận',
+    packaging: 'Đang đóng gói',
+    shipping: 'Đang giao hàng',
+    delivered: 'Đã giao',
+    completed: 'Hoàn tất',
+    cancelled: 'Đã hủy',
+    refund_requested: 'Yêu cầu hoàn tiền',
+    refund_completed: 'Đã hoàn tiền',
+  };
+  return map[String(status).toLowerCase()] || status;
+}
+
+export function formatPaymentStatus(status = '') {
+  const map = {
+    pending: 'Chờ thanh toán',
+    paid: 'Đã thanh toán',
+    failed: 'Thanh toán thất bại',
+    review: 'Cần kiểm tra',
+  };
+  return map[String(status).toLowerCase()] || status;
+}
+
+export function formatTicketStatus(status = '') {
+  const map = {
+    open: 'Mới tiếp nhận',
+    in_progress: 'Đang xử lý',
+    resolved: 'Đã giải quyết',
+    closed: 'Đã đóng',
+  };
+  return map[String(status).toLowerCase()] || status;
+}
+
+export function formatTicketCategory(category = '') {
+  const map = {
+    order: 'Đơn hàng',
+    payment: 'Thanh toán',
+    shipping: 'Vận chuyển',
+    return: 'Đổi trả',
+    account: 'Tài khoản',
+    other: 'Khác',
+  };
+  return map[String(category).toLowerCase()] || category;
 }
 
 /**
@@ -93,26 +153,26 @@ export function translateCategoryDesc(name = '', fallback = '') {
  */
 export function getCategoryEditorialImage(name = '') {
   const map = {
-    'Cosmetics': 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=900',
-    'Skincare': 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=900',
-    'Fragrance': 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=900',
+    Cosmetics: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=900',
+    Skincare: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=900',
+    Fragrance: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=900',
     'Makeup, Hair': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&q=80&w=900',
-    'Fashion': 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=900',
+    Fashion: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=900',
     'Tops, Shirts': 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?auto=format&fit=crop&q=80&w=900',
-    'Outerwear': 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=900',
+    Outerwear: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=900',
     'Bottoms, Dresses': 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&q=80&w=900',
-    'Accessories': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=900',
-    'Watches': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=900',
+    Accessories: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=900',
+    Watches: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=900',
     'Bags, Luggage': 'https://images.unsplash.com/photo-1622560480605-d83c853bc5c3?auto=format&fit=crop&q=80&w=900',
     'Eyewear, Jewelry': 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&q=80&w=900',
-    'Electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=900',
+    Electronics: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=900',
     'Laptops, Tablets': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&q=80&w=900',
     'Monitors, Desk': 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&q=80&w=900',
-    'Audio': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=900',
+    Audio: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=900',
     'Charging, Storage': 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&q=80&w=900',
     'Kitchen, Coffee': 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&q=80&w=900',
     'Home & Living': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=900',
-    'Home Living': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=900'
+    'Home Living': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=900',
   };
   return map[name] || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=900';
 }

@@ -216,4 +216,72 @@ export const emailService = {
       ],
     });
   },
+
+  /**
+   * Queue support ticket receipt confirmation email
+   */
+  async sendSupportTicketConfirmation(data: {
+    to: string;
+    name: string;
+    ticketCode: string;
+    subject: string;
+  }): Promise<boolean> {
+    return enqueueMail({
+      to: data.to,
+      subject: `UCONEXT Hỗ Trợ — Đã tiếp nhận phiếu ${data.ticketCode}`,
+      text: [
+        `Xin chào ${data.name},`,
+        `UCONEXT đã tiếp nhận yêu cầu hỗ trợ của bạn.`,
+        `Mã phiếu: ${data.ticketCode}`,
+        `Chủ đề: ${data.subject}`,
+        `Đội ngũ CSKH sẽ phản hồi trong thời gian sớm nhất.`,
+      ].join('\n'),
+      html: `
+        <div style="font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
+          <h2 style="color: #2454F4;">UCONEXT — Đã tiếp nhận yêu cầu hỗ trợ</h2>
+          <p>Xin chào <strong>${escapeHtml(data.name)}</strong>,</p>
+          <p>Chúng tôi đã tiếp nhận phiếu hỗ trợ <strong>${escapeHtml(data.ticketCode)}</strong> về chủ đề: <strong>${escapeHtml(data.subject)}</strong>.</p>
+          <p style="color: #64748b; font-size: 13px;">Bạn có thể tra cứu trạng thái bất cứ lúc nào tại trang Hỗ trợ bằng mã phiếu và email này.</p>
+        </div>
+      `,
+      consoleTag: 'SUPPORT TICKET CREATED',
+      consoleLines: [`Code: ${data.ticketCode}`, `Customer: ${data.name}`, `Subject: ${data.subject}`],
+    });
+  },
+
+  /**
+   * Queue support ticket admin reply notification email
+   */
+  async sendSupportTicketReply(data: {
+    to: string;
+    name: string;
+    ticketCode: string;
+    subject: string;
+    status: string;
+    adminReply: string;
+  }): Promise<boolean> {
+    return enqueueMail({
+      to: data.to,
+      subject: `UCONEXT Hỗ Trợ — Phản hồi cho phiếu ${data.ticketCode}`,
+      text: [
+        `Xin chào ${data.name},`,
+        `Phiếu hỗ trợ ${data.ticketCode} (${data.subject}) vừa có phản hồi mới.`,
+        `Trạng thái: ${data.status}`,
+        `Phản hồi từ UCONEXT:\n${data.adminReply}`,
+      ].join('\n'),
+      html: `
+        <div style="font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
+          <h2 style="color: #2454F4;">Phản hồi phiếu hỗ trợ ${escapeHtml(data.ticketCode)}</h2>
+          <p>Xin chào <strong>${escapeHtml(data.name)}</strong>,</p>
+          <p>Chủ đề: <strong>${escapeHtml(data.subject)}</strong></p>
+          <div style="padding: 14px 16px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin: 16px 0;">
+            ${escapeHtml(data.adminReply)}
+          </div>
+          <p style="color: #64748b; font-size: 13px;">Trạng thái hiện tại: ${escapeHtml(data.status)}</p>
+        </div>
+      `,
+      consoleTag: 'SUPPORT TICKET REPLY',
+      consoleLines: [`Code: ${data.ticketCode}`, `Status: ${data.status}`],
+    });
+  },
 };

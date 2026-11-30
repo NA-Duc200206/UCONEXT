@@ -44,6 +44,8 @@ const AdminProducts = () => {
   const [formData, setFormData] = useState({
     name: '',
     price: '',
+    originalPrice: '',
+    saleEndsAt: '',
     stock: '',
     categoryId: '',
     description: '',
@@ -59,12 +61,12 @@ const AdminProducts = () => {
 
     setUploadingImage(true);
     try {
-      showToast('Uploading image...', 'info');
+      showToast('Đang tải ảnh lên...', 'info');
       const res = await api.media.upload(file);
       setFormData(prev => ({ ...prev, image: res.imageUrl }));
-      showToast('Image uploaded successfully!', 'success');
+      showToast('Tải ảnh lên thành công!', 'success');
     } catch (err) {
-      showToast(err.message || 'Image upload failed.', 'error');
+      showToast(err.message || 'Tải ảnh lên thất bại.', 'error');
     } finally {
       setUploadingImage(false);
     }
@@ -98,7 +100,7 @@ const AdminProducts = () => {
 
       setSelectedProductIds([]);
     } catch (err) {
-      showToast(err.message || 'Failed to load data.', 'error');
+      showToast(err.message || 'Không thể tải dữ liệu sản phẩm.', 'error');
     } finally {
       setLoading(false);
     }
@@ -106,7 +108,7 @@ const AdminProducts = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied.', 'error');
+      showToast('Bạn không có quyền truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -144,6 +146,8 @@ const AdminProducts = () => {
     setFormData({
       name: '',
       price: '',
+      originalPrice: '',
+      saleEndsAt: '',
       stock: '',
       categoryId: firstCatId,
       description: '',
@@ -161,9 +165,16 @@ const AdminProducts = () => {
     const resolvedCatId = typeof rawCat === 'object' && rawCat !== null
       ? String(rawCat.id || rawCat._id || '')
       : String(rawCat || product.category?.id || product.category?._id || '');
+    const formattedSaleEnd = product.saleEndsAt
+      ? new Date(new Date(product.saleEndsAt).getTime() - new Date().getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16)
+      : '';
     setFormData({
       name: product.name,
       price: product.price.toString(),
+      originalPrice: product.originalPrice ? String(product.originalPrice) : '',
+      saleEndsAt: formattedSaleEnd,
       stock: product.stock.toString(),
       categoryId: resolvedCatId,
       description: product.description || '',
@@ -177,6 +188,13 @@ const AdminProducts = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const parsedPrice = parseFloat(formData.price);
+    const parsedOriginal = formData.originalPrice !== '' ? parseFloat(formData.originalPrice) : null;
+    if (parsedOriginal !== null && parsedOriginal <= parsedPrice) {
+      showToast('Giá gốc phải lớn hơn giá bán hiện tại.', 'error');
+      return;
+    }
+
     const colors = formData.colorsInput
       ? formData.colorsInput.split(',').map(s => s.trim()).filter(Boolean)
       : [];
@@ -186,7 +204,9 @@ const AdminProducts = () => {
 
     const payload = {
       name: formData.name,
-      price: parseFloat(formData.price),
+      price: parsedPrice,
+      originalPrice: parsedOriginal,
+      saleEndsAt: formData.saleEndsAt ? new Date(formData.saleEndsAt).toISOString() : null,
       stock: parseInt(formData.stock, 10),
       categoryId: formData.categoryId,
       description: formData.description,
@@ -197,26 +217,26 @@ const AdminProducts = () => {
     try {
       if (modalMode === 'add') {
         await api.products.create(payload);
-        showToast('Product added successfully!', 'success');
+        showToast('Đã thêm sản phẩm mới thành công!', 'success');
       } else {
         await api.products.update(editingId, payload);
-        showToast('Product updated successfully!', 'success');
+        showToast('Đã cập nhật sản phẩm thành công!', 'success');
       }
       setIsModalOpen(false);
       loadData();
     } catch (err) {
-      showToast(err.message || 'Failed to save product details.', 'error');
+      showToast(err.message || 'Không thể lưu thông tin sản phẩm.', 'error');
     }
   };
 
   const handleDelete = async (id) => {
     try {
       await api.products.delete(id);
-      showToast('Product deleted successfully!', 'success');
+      showToast('Đã xóa sản phẩm thành công!', 'success');
       setConfirmDeleteId(null);
       loadData();
     } catch (err) {
-      showToast(err.message || 'Failed to delete product.', 'error');
+      showToast(err.message || 'Không thể xóa sản phẩm.', 'error');
     }
   };
 
@@ -229,14 +249,14 @@ const AdminProducts = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '30px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
-            <span className="ui-icon-box-lg"><Package size={20} strokeWidth={1.75} /></span> Product Inventory
+            <span className="ui-icon-box-lg"><Package size={20} strokeWidth={1.75} /></span> Kho sản phẩm
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)' }}>
-            Manage catalog listings, pricing, variants, and stock levels ({metrics.totalProducts} active products).
+            Quản lý danh mục hàng hóa, giá bán, biến thể và tồn kho ({metrics.totalProducts} sản phẩm đang bán).
           </p>
         </div>
         <button onClick={openAddModal} className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Plus size={16} /> Add New Product
+          <Plus size={16} /> Thêm sản phẩm mới
         </button>
       </div>
 
@@ -244,12 +264,12 @@ const AdminProducts = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', marginBottom: '28px' }}>
         <div className="admin-surface" style={{ padding: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>NET REVENUE</span>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>DOANH THU THUẦN</span>
             <span style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
               {formatVND(metrics.totalRevenue)}
             </span>
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Paid & non-refunded orders
+              Đơn đã thanh toán và chưa hoàn tiền
             </span>
           </div>
           <div className="ui-icon-box-lg">
@@ -259,12 +279,12 @@ const AdminProducts = () => {
 
         <div className="admin-surface" style={{ padding: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>TOTAL ORDERS</span>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>TỔNG ĐƠN HÀNG</span>
             <span style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
-              {metrics.activeOrders} orders
+              {metrics.activeOrders} đơn
             </span>
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              {metrics.pendingOrders} awaiting confirmation
+              {metrics.pendingOrders} đơn đang chờ xác nhận
             </span>
           </div>
           <div className="ui-icon-box-lg">
@@ -274,12 +294,12 @@ const AdminProducts = () => {
 
         <div className="admin-surface" style={{ padding: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>LOW STOCK ALERTS (≤ 10)</span>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>CẢNH BÁO TỒN KHO THẤP (≤ 10)</span>
             <span style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
-              {metrics.lowStockCount} products
+              {metrics.lowStockCount} sản phẩm
             </span>
             <span style={{ fontSize: '12px', color: metrics.lowStockCount > 0 ? '#f59e0b' : 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
-              <AlertTriangle size={12} /> {metrics.lowStockCount > 0 ? 'Restock Needed Across Catalog' : 'Healthy Stock'}
+              <AlertTriangle size={12} /> {metrics.lowStockCount > 0 ? 'Cần nhập thêm hàng vào kho' : 'Tồn kho ổn định'}
             </span>
           </div>
           <div className="ui-icon-box-lg">
@@ -294,8 +314,8 @@ const AdminProducts = () => {
           <Search size={16} color="var(--text-muted)" />
           <input
             type="search"
-            aria-label="Search inventory products"
-            placeholder="Search products by name..."
+            aria-label="Tìm sản phẩm trong kho"
+            placeholder="Tìm sản phẩm theo tên..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -305,7 +325,7 @@ const AdminProducts = () => {
           />
         </div>
         <select
-          aria-label="Filter by category"
+          aria-label="Lọc theo danh mục"
           value={categoryFilter}
           onChange={(e) => {
             setCategoryFilter(e.target.value);
@@ -320,7 +340,7 @@ const AdminProducts = () => {
             fontSize: '13px',
           }}
         >
-          <option value="">All Categories</option>
+          <option value="">Tất cả danh mục</option>
           {categories.map((c) => (
             <option key={c.id || c._id} value={c.id || c._id}>
               {c.name} ({c.productCount ?? 0})
@@ -331,12 +351,12 @@ const AdminProducts = () => {
 
       {/* Bottom Section: Comprehensive Product Inventory Table */}
       <div className="admin-surface" style={{ padding: '28px', borderRadius: '20px' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '20px' }}>Product List</h2>
+        <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '20px' }}>Danh sách sản phẩm</h2>
         
         {loading ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>Loading product inventory...</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>Đang tải kho sản phẩm...</p>
         ) : products.length === 0 ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>Inventory is empty. No products found.</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>Chưa có sản phẩm nào phù hợp.</p>
         ) : (
           <>
             <div style={{ overflowX: 'auto' }}>
@@ -346,19 +366,19 @@ const AdminProducts = () => {
                     <th style={{ padding: '16px 12px', width: '40px' }}>
                       <input
                         type="checkbox"
-                        aria-label="Select all products"
+                        aria-label="Chọn tất cả sản phẩm"
                         onChange={handleSelectAll}
                         checked={selectedProductIds.length === products.length && products.length > 0}
                         style={{ accentColor: 'var(--color-primary)', width: '16px', height: '16px', cursor: 'pointer' }}
                       />
                     </th>
-                    <th style={{ padding: '16px 12px' }}>Image</th>
-                    <th style={{ padding: '16px 12px' }}>Product Name</th>
-                    <th style={{ padding: '16px 12px' }}>Category</th>
-                    <th style={{ padding: '16px 12px' }}>Price</th>
-                    <th style={{ padding: '16px 12px' }}>Stock</th>
-                    <th style={{ padding: '16px 12px' }}>Status</th>
-                    <th style={{ padding: '16px 12px', textAlign: 'right' }}>Actions</th>
+                    <th style={{ padding: '16px 12px' }}>Ảnh</th>
+                    <th style={{ padding: '16px 12px' }}>Tên sản phẩm</th>
+                    <th style={{ padding: '16px 12px' }}>Danh mục</th>
+                    <th style={{ padding: '16px 12px' }}>Giá bán</th>
+                    <th style={{ padding: '16px 12px' }}>Tồn kho</th>
+                    <th style={{ padding: '16px 12px' }}>Trạng thái</th>
+                    <th style={{ padding: '16px 12px', textAlign: 'right' }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -366,13 +386,13 @@ const AdminProducts = () => {
                     const isSelected = selectedProductIds.includes(prod.id);
                     
                     // Stock level badge config
-                    let statusLabel = 'In Stock';
+                    let statusLabel = 'Còn hàng';
                     let statusBadgeClass = 'badge-success';
                     if (prod.stock === 0) {
-                      statusLabel = 'Out of Stock';
+                      statusLabel = 'Hết hàng';
                       statusBadgeClass = 'badge-error';
                     } else if (prod.stock <= 10) {
-                      statusLabel = 'Low Stock';
+                      statusLabel = 'Sắp hết';
                       statusBadgeClass = 'badge-warning';
                     }
 
@@ -390,7 +410,7 @@ const AdminProducts = () => {
                         <td style={{ padding: '14px 12px' }}>
                           <input
                             type="checkbox"
-                            aria-label={`Select ${prod.name}`}
+                            aria-label={`Chọn ${prod.name}`}
                             checked={isSelected}
                             onChange={() => handleSelectProduct(prod.id)}
                             style={{ accentColor: 'var(--brand)', width: '16px', height: '16px', cursor: 'pointer' }}
@@ -408,11 +428,11 @@ const AdminProducts = () => {
                         <td style={{ padding: '14px 12px', fontWeight: '600', maxWidth: '250px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {prod.name}
                         </td>
-                        <td style={{ padding: '14px 12px' }}>{prod.category?.name || 'Uncategorized'}</td>
+                        <td style={{ padding: '14px 12px' }}>{prod.category?.name || 'Chưa phân loại'}</td>
                         <td style={{ padding: '14px 12px', fontWeight: '700', color: 'var(--brand)' }}>
                           {formatVND(prod.price)}
                         </td>
-                        <td style={{ padding: '14px 12px', fontWeight: '600' }}>{prod.stock} units</td>
+                        <td style={{ padding: '14px 12px', fontWeight: '600' }}>{prod.stock} chiếc</td>
                         <td style={{ padding: '14px 12px' }}>
                           {/* Color coded native badges */}
                           <span className={`badge ${statusBadgeClass}`} style={{ fontSize: '11px', padding: '4px 10px', fontWeight: '700' }}>
@@ -427,25 +447,25 @@ const AdminProducts = () => {
                                 onClick={() => handleDelete(prod.id)}
                                 style={{ padding: '6px 10px', borderRadius: '8px', border: 'none', background: '#ef4444', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                               >
-                                Confirm
+                                Xác nhận
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
                                 style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                               >
-                                Cancel
+                                Hủy
                               </button>
                             </div>
                           ) : (
                             <div style={{ display: 'inline-flex', gap: '8px' }}>
-                              <Link to={`/product/${prod.id}`} className="btn btn-secondary action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="View Details">
+                              <Link to={`/product/${prod.id}`} className="btn btn-secondary action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="Xem chi tiết">
                                 <Eye size={14} />
                               </Link>
-                              <button onClick={() => openEditModal(prod)} className="btn btn-accent action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="Edit">
+                              <button onClick={() => openEditModal(prod)} className="btn btn-accent action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="Chỉnh sửa">
                                 <Pencil size={14} strokeWidth={1.75} />
                               </button>
-                              <button onClick={() => setConfirmDeleteId(prod.id)} className="btn btn-danger action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="Delete">
+                              <button onClick={() => setConfirmDeleteId(prod.id)} className="btn btn-danger action-btn-icon" style={{ padding: '8px', borderRadius: '8px' }} title="Xóa">
                                 <Trash2 size={14} />
                               </button>
                             </div>
@@ -462,7 +482,7 @@ const AdminProducts = () => {
             {totalPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', flexWrap: 'wrap', gap: '16px' }}>
                 <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  Showing page {page} of {totalPages}
+                  Đang xem trang {page} / {totalPages}
                 </span>
                 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -472,7 +492,7 @@ const AdminProducts = () => {
                     className="btn btn-secondary"
                     style={{ padding: '8px 14px', opacity: page === 1 ? 0.5 : 1, display: 'flex', alignItems: 'center', gap: '4px' }}
                   >
-                    <ChevronLeft size={14} /> Prev
+                    <ChevronLeft size={14} /> Trước
                   </button>
                   <button 
                     disabled={page === totalPages}
@@ -480,7 +500,7 @@ const AdminProducts = () => {
                     className="btn btn-secondary"
                     style={{ padding: '8px 14px', opacity: page === totalPages ? 0.5 : 1, display: 'flex', alignItems: 'center', gap: '4px' }}
                   >
-                    Next <ChevronRight size={14} />
+                    Tiếp <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
@@ -514,13 +534,13 @@ const AdminProducts = () => {
             </button>
 
             <h2 style={{ fontSize: '22px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '24px' }}>
-              {modalMode === 'add' ? 'Add New Product' : 'Edit Product'}
+              {modalMode === 'add' ? 'Thêm sản phẩm mới' : 'Chỉnh sửa sản phẩm'}
             </h2>
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               
               <div>
-                <label htmlFor="admin-prod-name" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Product Name *</label>
+                <label htmlFor="admin-prod-name" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Tên sản phẩm *</label>
                 <input
                   id="admin-prod-name"
                   type="text"
@@ -534,7 +554,7 @@ const AdminProducts = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
-                  <label htmlFor="admin-prod-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Price (VND) *</label>
+                  <label htmlFor="admin-prod-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Giá bán (VNĐ) *</label>
                   <input
                     id="admin-prod-price"
                     type="number"
@@ -546,7 +566,7 @@ const AdminProducts = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="admin-prod-stock" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Stock Quantity *</label>
+                  <label htmlFor="admin-prod-stock" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Số lượng tồn kho *</label>
                   <input
                     id="admin-prod-stock"
                     type="number"
@@ -559,8 +579,34 @@ const AdminProducts = () => {
                 </div>
               </div>
 
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label htmlFor="admin-prod-orig-price" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Giá gốc trước giảm (VNĐ)</label>
+                  <input
+                    id="admin-prod-orig-price"
+                    type="number"
+                    name="originalPrice"
+                    placeholder="Để trống nếu không giảm giá"
+                    value={formData.originalPrice}
+                    onChange={handleInputChange}
+                    className="glass-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-prod-sale-end" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Kết thúc khuyến mại</label>
+                  <input
+                    id="admin-prod-sale-end"
+                    type="datetime-local"
+                    name="saleEndsAt"
+                    value={formData.saleEndsAt}
+                    onChange={handleInputChange}
+                    className="glass-input"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label htmlFor="admin-prod-category" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Category *</label>
+                <label htmlFor="admin-prod-category" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Danh mục *</label>
                 <select
                   id="admin-prod-category"
                   name="categoryId"
@@ -569,7 +615,7 @@ const AdminProducts = () => {
                   className="glass-input"
                   required
                 >
-                  <option value="" disabled>-- Select Category --</option>
+                  <option value="" disabled>-- Chọn danh mục --</option>
                   {categories.map(cat => (
                     <option key={cat.id || cat._id} value={cat.id || cat._id}>{cat.name}</option>
                   ))}
@@ -577,7 +623,7 @@ const AdminProducts = () => {
               </div>
 
               <div>
-                <label htmlFor="admin-prod-image" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Product Image</label>
+                <label htmlFor="admin-prod-image" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Ảnh sản phẩm</label>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <input
                     id="admin-prod-image"
@@ -585,7 +631,7 @@ const AdminProducts = () => {
                     name="image"
                     value={formData.image}
                     onChange={handleInputChange}
-                    placeholder="https://example.com/image.jpg or upload below"
+                    placeholder="https://example.com/image.jpg hoặc tải tệp lên"
                     className="glass-input"
                     style={{ flex: 1 }}
                   />
@@ -602,7 +648,7 @@ const AdminProducts = () => {
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    {uploadingImage ? 'Uploading...' : 'Upload File'}
+                    {uploadingImage ? 'Đang tải...' : 'Tải ảnh lên'}
                     <input
                       type="file"
                       accept="image/*"
@@ -614,41 +660,41 @@ const AdminProducts = () => {
                 </div>
                 {formData.image && (
                   <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <img src={getSafeImageUrl(formData.image)} onError={handleImageError} alt="Preview" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--glass-border)' }} />
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Preview thumbnail</span>
+                    <img src={getSafeImageUrl(formData.image)} onError={handleImageError} alt="Xem trước" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--glass-border)' }} />
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Ảnh xem trước</span>
                   </div>
                 )}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
-                  <label htmlFor="admin-prod-colors" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Color Options (comma separated)</label>
+                  <label htmlFor="admin-prod-colors" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Tùy chọn màu sắc (phân cách bằng dấu phẩy)</label>
                   <input
                     id="admin-prod-colors"
                     type="text"
                     name="colorsInput"
                     value={formData.colorsInput}
                     onChange={handleInputChange}
-                    placeholder="e.g. Pink, Red, White"
+                    placeholder="VD: Đen, Trắng, Xanh"
                     className="glass-input"
                   />
                 </div>
                 <div>
-                  <label htmlFor="admin-prod-sizes" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Size Options (comma separated)</label>
+                  <label htmlFor="admin-prod-sizes" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Tùy chọn kích thước (phân cách bằng dấu phẩy)</label>
                   <input
                     id="admin-prod-sizes"
                     type="text"
                     name="sizesInput"
                     value={formData.sizesInput}
                     onChange={handleInputChange}
-                    placeholder="e.g. S, M, L or 50ml, 100ml"
+                    placeholder="VD: S, M, L hoặc 50ml, 100ml"
                     className="glass-input"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="admin-prod-desc" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Detailed Description</label>
+                <label htmlFor="admin-prod-desc" style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600' }}>Mô tả chi tiết</label>
                 <textarea
                   id="admin-prod-desc"
                   name="description"
@@ -661,10 +707,10 @@ const AdminProducts = () => {
 
               <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
                 <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary" style={{ flex: 1 }}>
-                  Cancel
+                  Hủy
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                  {modalMode === 'add' ? 'Create' : 'Save Changes'}
+                  {modalMode === 'add' ? 'Tạo sản phẩm' : 'Lưu thay đổi'}
                 </button>
               </div>
             </form>

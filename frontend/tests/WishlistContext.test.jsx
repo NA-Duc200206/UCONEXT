@@ -59,7 +59,7 @@ describe('WishlistContext', () => {
     const res = await act(async () => wlApi.toggleWishlist('prod-1'));
     expect(res).toBe(false);
     expect(mockNavigate).toHaveBeenCalledWith('/login');
-    expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/sign in/i), 'info');
+    expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/đăng nhập/i), 'info');
   });
 
   it('loads wishlist, toggles optimistically, and rolls back on API failure', async () => {

@@ -128,7 +128,7 @@ export const GlowLogo = ({
             alignItems: 'baseline',
             fontSize,
             fontWeight: '800',
-            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontFamily: 'var(--font-display)',
             letterSpacing: '-0.02em',
             color: baseTextColor,
             lineHeight: '1',

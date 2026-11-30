@@ -8,6 +8,9 @@ import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
 import FeaturedProductShowcase from '../components/FeaturedProductShowcase';
 import TrendingSpotlight from '../components/TrendingSpotlight';
+import ProductCard from '../components/ProductCard';
+import CountdownTimer from '../components/CountdownTimer';
+import VoucherCard from '../components/VoucherCard';
 import { ProductListSkeleton } from '../components/SkeletonLoader';
 import ScrollReveal from '../components/ScrollReveal';
 import {
@@ -30,11 +33,11 @@ import {
 } from '../utils/formatters';
 
 const CATEGORY_TITLE_MAP = {
-  'Smart Tech, Audio': 'Smart Technology',
-  'Fashion, Apparel': 'Fashion',
-  'Watches, Accessories': 'Watches',
-  'Home Living': 'Home Living',
-  'Beauty, Skincare': 'Beauty',
+  'Smart Tech, Audio': 'Công nghệ thông minh',
+  'Fashion, Apparel': 'Thời trang',
+  'Watches, Accessories': 'Đồng hồ',
+  'Home Living': 'Đời sống',
+  'Beauty, Skincare': 'Làm đẹp',
 };
 
 const CategoryTile = ({ cat }) => {
@@ -117,7 +120,7 @@ const CategoryTile = ({ cat }) => {
             margin: 0,
             letterSpacing: '-0.015em',
             lineHeight: '1.25',
-            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontFamily: 'var(--font-display)',
           }}
         >
           {displayTitle}
@@ -236,7 +239,7 @@ const HomeProductCard = ({ product }) => {
         )}
         <button
           type="button"
-          title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+          title={wishlisted ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -280,7 +283,7 @@ const HomeProductCard = ({ product }) => {
               borderRadius: '5px',
             }}
           >
-            Out of Stock
+            Hết hàng
           </span>
         )}
         <span
@@ -301,7 +304,7 @@ const HomeProductCard = ({ product }) => {
             pointerEvents: 'none',
           }}
         >
-          View Details
+          Xem chi tiết
         </span>
       </div>
 
@@ -359,8 +362,8 @@ const HomeProductCard = ({ product }) => {
           <button
             type="button"
             onClick={handleAddToCart}
-            aria-label={isAdded ? `Added ${product.name} to cart` : `Add ${product.name} to cart`}
-            title={isAdded ? 'Added to cart' : 'Add to cart'}
+            aria-label={isAdded ? `Đã thêm ${product.name} vào giỏ hàng` : `Thêm ${product.name} vào giỏ hàng`}
+            title={isAdded ? 'Đã thêm vào giỏ' : 'Thêm vào giỏ'}
             style={{
               width: isAdded ? 'auto' : '34px',
               minWidth: '34px',
@@ -391,8 +394,8 @@ const HomeProductCard = ({ product }) => {
           >
             {isAdded ? (
               <>
-                <Check size={14} strokeWidth={2.5} />
-                <span>Added</span>
+                <Check size={14} strokeWidth={2.2} />
+                <span>Đã thêm</span>
               </>
             ) : (
               <ShoppingCart size={14} />
@@ -407,10 +410,10 @@ const HomeProductCard = ({ product }) => {
 const TrustBenefitsSection = () => {
   const { isDark } = useTheme();
   const benefits = [
-    { index: '01', title: 'Genuine Certified' },
-    { index: '02', title: 'Nationwide Express Shipping' },
-    { index: '03', title: '30-Day Hassle-Free Returns' },
-    { index: '04', title: 'Protected Online Payments' },
+    { index: '01', title: 'Cam kết chính hãng 100%' },
+    { index: '02', title: 'Giao nhanh toàn quốc' },
+    { index: '03', title: 'Đổi trả miễn phí 30 ngày' },
+    { index: '04', title: 'Thanh toán trực tuyến an toàn' },
   ];
 
   return (
@@ -489,15 +492,26 @@ const Home = () => {
   // Catalog state for "Explore All Products"
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(15);
 
-  // Fetch live categories and products from backend
+  // Promotions & Vouchers state
+  const [activeCampaigns, setActiveCampaigns] = useState([]);
+  const [activeCoupons, setActiveCoupons] = useState([]);
+  const [savingVoucherId, setSavingVoucherId] = useState(null);
+  const savedVoucherIds = useMemo(
+    () => new Set((user?.savedCoupons || []).map((id) => String(id))),
+    [user?.savedCoupons]
+  );
+
+  // Fetch live categories, products, campaigns and coupons from backend
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [catResult, prodResult] = await Promise.allSettled([
+        const [catResult, prodResult, campResult, coupResult] = await Promise.allSettled([
           api.categories.getAll(),
           api.products.getAll({ limit: 100 }),
+          api.campaigns?.getActive ? api.campaigns.getActive() : Promise.resolve({ campaigns: [] }),
+          api.coupons?.getActive ? api.coupons.getActive() : Promise.resolve({ coupons: [] }),
         ]);
         if (catResult.status === 'fulfilled') {
           setCategories(catResult.value?.categories || []);
@@ -509,12 +523,51 @@ const Home = () => {
         } else {
           console.error('Error fetching home products:', prodResult.reason?.message || prodResult.reason);
         }
+        if (campResult.status === 'fulfilled') {
+          setActiveCampaigns(campResult.value?.campaigns || []);
+        }
+        if (coupResult.status === 'fulfilled') {
+          const rawCoupons = coupResult.value;
+          setActiveCoupons(Array.isArray(rawCoupons) ? rawCoupons : rawCoupons?.coupons || []);
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchData();
   }, []);
+
+  const handleSaveHomeVoucher = async (coupon) => {
+    if (!user) {
+      showToast('Vui lòng đăng nhập để lưu mã giảm giá vào ví.', 'info');
+      return;
+    }
+    const cid = String(coupon._id || coupon.id);
+    setSavingVoucherId(cid);
+    try {
+      const res = await api.auth.saveVoucher(cid);
+      updateUser({ savedCoupons: res.savedCoupons });
+      showToast(`Đã lưu mã ${coupon.code} vào Kho voucher!`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Không thể lưu mã giảm giá.', 'error');
+    } finally {
+      setSavingVoucherId(null);
+    }
+  };
+
+  const handleRemoveHomeVoucher = async (coupon) => {
+    const cid = String(coupon._id || coupon.id);
+    setSavingVoucherId(cid);
+    try {
+      const res = await api.auth.removeVoucher(cid);
+      updateUser({ savedCoupons: res.savedCoupons });
+      showToast(`Đã bỏ lưu mã ${coupon.code}.`, 'info');
+    } catch (err) {
+      showToast(err.message || 'Không thể cập nhật kho voucher.', 'error');
+    } finally {
+      setSavingVoucherId(null);
+    }
+  };
 
   const userPrefsKey = JSON.stringify(user?.preferredCategories || []);
 
@@ -583,7 +636,7 @@ const Home = () => {
     setQuickPrefIds((prev) => {
       if (prev.includes(idStr)) return prev.filter((id) => id !== idStr);
       if (prev.length >= 5) {
-        setQuickPrefError('You can select up to 5 favorite categories.');
+        setQuickPrefError('Bạn chỉ có thể chọn tối đa 5 danh mục yêu thích.');
         return prev;
       }
       return [...prev, idStr];
@@ -592,7 +645,7 @@ const Home = () => {
 
   const handleSaveQuickPrefs = async () => {
     if (quickPrefIds.length === 0) {
-      setQuickPrefError('Please select at least 1 category.');
+      setQuickPrefError('Vui lòng chọn ít nhất 1 danh mục.');
       return;
     }
     setQuickPrefError('');
@@ -601,9 +654,9 @@ const Home = () => {
       const res = await api.auth.updatePreferences(quickPrefIds);
       if (res?.user) updateUser(res.user);
       setQuickPrefIds([]);
-      showToast('Shopping preferences saved.', 'success');
+      showToast('Đã lưu sở thích mua sắm.', 'success');
     } catch (err) {
-      setQuickPrefError(err.message || 'Failed to save preferences.');
+      setQuickPrefError(err.message || 'Không thể lưu sở thích.');
     } finally {
       setSavingQuickPrefs(false);
     }
@@ -622,9 +675,9 @@ const Home = () => {
       }
       setRecentlyViewed([]);
       setConfirmClearHistory(false);
-      showToast('Recently viewed history cleared.', 'info');
+      showToast('Đã xóa lịch sử sản phẩm vừa xem.', 'info');
     } catch (err) {
-      showToast(err.message || 'Failed to clear history.', 'error');
+      showToast(err.message || 'Không thể xóa lịch sử.', 'error');
     } finally {
       setClearingHistory(false);
     }
@@ -801,21 +854,21 @@ const Home = () => {
   const [canScrollCatRight, setCanScrollCatRight] = useState(true);
 
   const fallbackCategories = [
-    { name: 'Laptops, Tablets', description: 'Ultrabooks, tablets and e-readers built for portable power' },
-    { name: 'Monitors, Desk', description: 'Studio displays, mechanical keyboards and precision mice' },
-    { name: 'Audio', description: 'Wireless headphones, earbuds, microphones and speakers' },
-    { name: 'Charging, Storage', description: 'GaN chargers, power banks, portable SSDs and action cameras' },
-    { name: 'Watches', description: 'Mechanical, automatic and smart timepieces' },
-    { name: 'Bags, Luggage', description: 'Backpacks, slings, leather wallets and cabin luggage' },
-    { name: 'Eyewear, Jewelry', description: 'Designer sunglasses, fine jewelry and leather belts' },
-    { name: 'Tops, Shirts', description: 'Tees, polo shirts, knitwear and tailored poplin shirts' },
-    { name: 'Outerwear', description: 'Trench coats, leather jackets, blazers and insulated vests' },
-    { name: 'Bottoms, Dresses', description: 'Selvedge denim, tailored trousers, joggers and dresses' },
-    { name: 'Skincare', description: 'Serums, moisturizers, cleansers and daily UV protection' },
-    { name: 'Fragrance', description: 'Signature Eau de Parfum and cologne compositions' },
-    { name: 'Makeup, Hair', description: 'Lip care, complexion essentials and nourishing hair oils' },
-    { name: 'Kitchen, Coffee', description: 'Specialty coffee gear, cast iron cookware and appliances' },
-    { name: 'Home Living', description: 'Smart home vacuums, air purifiers, lighting and bedding' },
+    { name: 'Laptops, Tablets', description: 'Ultrabook, máy tính bảng và máy đọc sách gọn nhẹ' },
+    { name: 'Monitors, Desk', description: 'Màn hình đồ họa, bàn phím cơ và chuột chuẩn xác' },
+    { name: 'Audio', description: 'Tai nghe không dây, earbuds, micro và loa di động' },
+    { name: 'Charging, Storage', description: 'Sạc nhanh GaN, pin dự phòng, ổ cứng SSD và camera hành động' },
+    { name: 'Watches', description: 'Đồng hồ cơ, automatic và đồng hồ thông minh' },
+    { name: 'Bags, Luggage', description: 'Balo, túi đeo chéo, ví da và vali cabin cao cấp' },
+    { name: 'Eyewear, Jewelry', description: 'Kính râm thiết kế, trang sức tinh xảo và thắt lưng da' },
+    { name: 'Tops, Shirts', description: 'Áo thun, polo, áo len và sơ mi cắt may tinh tế' },
+    { name: 'Outerwear', description: 'Áo khoác dáng dài, áo da, blazer và áo giữ nhiệt' },
+    { name: 'Bottoms, Dresses', description: 'Quần jeans, quần âu, jogger và đầm thiết kế' },
+    { name: 'Skincare', description: 'Serum, kem dưỡng ẩm, sữa rửa mặt và chống nắng hằng ngày' },
+    { name: 'Fragrance', description: 'Nước hoa Eau de Parfum và Cologne lưu hương tinh tế' },
+    { name: 'Makeup, Hair', description: 'Son môi, phấn nền và tinh dầu dưỡng tóc cao cấp' },
+    { name: 'Kitchen, Coffee', description: 'Dụng cụ pha cà phê thủ công, nồi gang và thiết bị bếp' },
+    { name: 'Home Living', description: 'Máy hút bụi thông minh, lọc không khí, đèn và chăn ga cao cấp' },
   ];
   const displayCategories = categories.length > 0 ? categories : fallbackCategories;
 
@@ -906,24 +959,29 @@ const Home = () => {
         }
         .home-products-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 22px;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 16px;
         }
-        @media (max-width: 1120px) {
+        @media (max-width: 1279px) {
+          .home-products-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 1023px) {
           .home-categories-grid {
             grid-auto-columns: calc((100% - 32px) / 3);
           }
           .home-products-grid {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
-        @media (max-width: 820px) {
+        @media (max-width: 639px) {
           .home-categories-grid {
             grid-auto-columns: calc((100% - 16px) / 2);
           }
           .home-products-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
           }
           .trust-benefits-grid {
             grid-template-columns: repeat(2, 1fr) !important;
@@ -981,10 +1039,10 @@ const Home = () => {
                 letterSpacing: '-0.025em',
                 margin: 0,
                 lineHeight: '1.2',
-                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontFamily: 'var(--font-display)',
               }}
             >
-              Shop by Category
+              Mua sắm theo danh mục
             </h2>
 
             <Link
@@ -999,7 +1057,7 @@ const Home = () => {
                 fontSize: '13.5px',
               }}
             >
-              <span>All Categories</span>
+              <span>Tất cả danh mục</span>
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -1011,7 +1069,7 @@ const Home = () => {
             onClick={() => scrollCategories(-1)}
             disabled={!canScrollCatLeft}
             className="home-cat-arrow prev"
-            aria-label="Previous categories"
+            aria-label="Danh mục trước"
           >
             <ChevronLeft size={18} />
           </button>
@@ -1031,12 +1089,156 @@ const Home = () => {
             onClick={() => scrollCategories(1)}
             disabled={!canScrollCatRight}
             className="home-cat-arrow next"
-            aria-label="Next categories"
+            aria-label="Danh mục tiếp theo"
           >
             <ChevronRight size={18} />
           </button>
         </div>
       </section>
+
+      {/* 2B. Ongoing Flash Sale / Event & Claimable Vouchers */}
+      {(activeCampaigns.length > 0 || activeCoupons.length > 0) && (
+        <section
+          id="deals-strip"
+          className="home-section-pad"
+          style={{
+            padding: '44px 48px 24px 48px',
+            maxWidth: '1560px',
+            margin: '0 auto',
+            position: 'relative',
+            zIndex: 2,
+          }}
+        >
+          {activeCampaigns.length > 0 && (() => {
+            const leadCampaign = activeCampaigns[0];
+            const dealProducts =
+              Array.isArray(leadCampaign.featuredProducts) && leadCampaign.featuredProducts.length > 0
+                ? leadCampaign.featuredProducts.slice(0, 5)
+                : products.filter((p) => p.originalPrice && p.originalPrice > p.price).slice(0, 5);
+            return (
+              <div style={{ marginBottom: activeCoupons.length > 0 ? '36px' : 0 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-end',
+                    gap: '14px',
+                    flexWrap: 'wrap',
+                    marginBottom: '20px',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          letterSpacing: '0.1em',
+                          textTransform: 'uppercase',
+                          color: '#2454F4',
+                        }}
+                      >
+                        {leadCampaign.badgeText || 'FLASH SALE'}
+                      </span>
+                      {leadCampaign.discountLabel && (
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-muted)' }}>
+                          · {leadCampaign.discountLabel}
+                        </span>
+                      )}
+                    </div>
+                    <h2
+                      style={{
+                        margin: 0,
+                        fontSize: 'clamp(22px, 2.2vw, 26px)',
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        color: isDark ? '#f8fafc' : '#0b132b',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {leadCampaign.title}
+                    </h2>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+                    <CountdownTimer endDate={leadCampaign.endDate} compact />
+                    <Link
+                      to="/deals"
+                      style={{
+                        color: '#2454F4',
+                        textDecoration: 'none',
+                        fontWeight: 600,
+                        fontSize: '13.5px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <span>Xem tất cả ưu đãi</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </div>
+
+                {dealProducts.length > 0 && (
+                  <div className="home-products-grid">
+                    {dealProducts.map((prod) => (
+                      <ProductCard key={prod._id || prod.id} product={prod} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {activeCoupons.length > 0 && (
+            <div style={{ paddingTop: activeCampaigns.length > 0 ? '24px' : 0, borderTop: activeCampaigns.length > 0 ? '1px solid var(--glass-border)' : 'none' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '16px' }}>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
+                  Mã giảm giá nổi bật hôm nay
+                </h3>
+                <Link
+                  to="/deals"
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#2454F4',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <span>Kho ưu đãi</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                  gap: '14px',
+                }}
+              >
+                {activeCoupons.slice(0, 3).map((cp) => {
+                  const cid = String(cp._id || cp.id);
+                  return (
+                    <VoucherCard
+                      key={cid}
+                      coupon={cp}
+                      compact
+                      isSaved={savedVoucherIds.has(cid)}
+                      saving={savingVoucherId === cid}
+                      onSave={handleSaveHomeVoucher}
+                      onRemove={handleRemoveHomeVoucher}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 3. Featured Product Collections: "Trending Products" */}
       <section
@@ -1073,7 +1275,7 @@ const Home = () => {
                   marginBottom: '6px',
                 }}
               >
-                Curated Picks
+                Lựa chọn nổi bật
               </span>
               <h2
                 style={{
@@ -1083,10 +1285,10 @@ const Home = () => {
                   letterSpacing: '-0.025em',
                   margin: 0,
                   lineHeight: '1.2',
-                  fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                  fontFamily: 'var(--font-display)',
                 }}
               >
-                Trending Products
+                Sản phẩm thịnh hành
               </h2>
             </div>
 
@@ -1102,7 +1304,7 @@ const Home = () => {
                 fontSize: '13.5px',
               }}
             >
-              <span>View Collection</span>
+              <span>Xem bộ sưu tập</span>
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -1151,7 +1353,7 @@ const Home = () => {
                     marginBottom: '6px',
                   }}
                 >
-                  {isPersonalizedRecs ? 'Personalized For You' : 'Top Rated Picks'}
+                  {isPersonalizedRecs ? 'Dành riêng cho bạn' : 'Đánh giá cao nhất'}
                 </span>
                 <h2
                   style={{
@@ -1161,10 +1363,10 @@ const Home = () => {
                     letterSpacing: '-0.025em',
                     margin: 0,
                     lineHeight: '1.2',
-                    fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                    fontFamily: 'var(--font-display)',
                   }}
                 >
-                  Recommended For You
+                  Gợi ý cho bạn
                 </h2>
                 {isPersonalizedRecs && matchedRecCategories.length > 0 && (
                   <p
@@ -1174,7 +1376,7 @@ const Home = () => {
                       margin: '6px 0 0 0',
                     }}
                   >
-                    Tailored from {matchedRecCategories.map(translateCategoryName).join(', ')}
+                    Phù hợp với {matchedRecCategories.map(translateCategoryName).join(', ')}
                   </p>
                 )}
               </div>
@@ -1191,7 +1393,7 @@ const Home = () => {
                         fontSize: '13.5px',
                       }}
                     >
-                      Preferences
+                      Tùy chỉnh
                     </Link>
                     <Link
                       to="/products?sort=recommended"
@@ -1205,7 +1407,7 @@ const Home = () => {
                         fontSize: '13.5px',
                       }}
                     >
-                      <span>See All</span>
+                      <span>Xem tất cả</span>
                       <ArrowRight size={14} />
                     </Link>
                   </>
@@ -1222,7 +1424,7 @@ const Home = () => {
                       fontSize: '13.5px',
                     }}
                   >
-                    <span>View Collection</span>
+                    <span>Xem bộ sưu tập</span>
                     <ArrowRight size={14} />
                   </Link>
                 )}
@@ -1255,17 +1457,17 @@ const Home = () => {
                   </div>
                   <div>
                     <div style={{ fontSize: '14.5px', fontWeight: '700', color: 'var(--text-primary)' }}>
-                      Personalize your feed
+                      Cá nhân hóa gợi ý mua sắm
                     </div>
                     <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      Pick up to 5 categories you shop most to tailor recommendations and AI tips.
+                      Chọn tối đa 5 danh mục bạn quan tâm để nhận gợi ý sản phẩm phù hợp nhất.
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDismissedPrefPrompt(true)}
-                  aria-label="Dismiss interest picker"
+                  aria-label="Đóng bảng chọn sở thích"
                   style={{
                     background: 'transparent',
                     border: 'none',
@@ -1330,7 +1532,7 @@ const Home = () => {
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                  {quickPrefIds.length} / 5 selected
+                  Đã chọn {quickPrefIds.length} / 5 danh mục
                 </span>
                 <button
                   type="button"
@@ -1348,7 +1550,7 @@ const Home = () => {
                     opacity: savingQuickPrefs || quickPrefIds.length === 0 ? 0.55 : 1,
                   }}
                 >
-                  {savingQuickPrefs ? 'Saving...' : 'Save Preferences'}
+                  {savingQuickPrefs ? 'Đang lưu...' : 'Lưu sở thích'}
                 </button>
               </div>
             </div>
@@ -1402,7 +1604,7 @@ const Home = () => {
                     marginBottom: '6px',
                   }}
                 >
-                  Your History
+                  Lịch sử xem
                 </span>
                 <h2
                   style={{
@@ -1412,10 +1614,10 @@ const Home = () => {
                     letterSpacing: '-0.025em',
                     margin: 0,
                     lineHeight: '1.2',
-                    fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                    fontFamily: 'var(--font-display)',
                   }}
                 >
-                  Recently Viewed
+                  Sản phẩm vừa xem
                 </h2>
               </div>
 
@@ -1436,7 +1638,7 @@ const Home = () => {
                       cursor: clearingHistory ? 'not-allowed' : 'pointer',
                     }}
                   >
-                    {clearingHistory ? 'Clearing...' : 'Confirm'}
+                    {clearingHistory ? 'Đang xóa...' : 'Xác nhận'}
                   </button>
                   <button
                     type="button"
@@ -1453,7 +1655,7 @@ const Home = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    Cancel
+                    Hủy
                   </button>
                 </div>
               ) : (
@@ -1475,7 +1677,7 @@ const Home = () => {
                   }}
                 >
                   <Trash2 size={14} strokeWidth={1.75} />
-                  <span>Clear History</span>
+                  <span>Xóa lịch sử</span>
                 </button>
               )}
             </div>
@@ -1520,17 +1722,17 @@ const Home = () => {
                 letterSpacing: '-0.025em',
                 margin: 0,
                 lineHeight: '1.2',
-                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontFamily: 'var(--font-display)',
               }}
             >
-              Explore All Products
+              Khám phá tất cả sản phẩm
             </h2>
 
             {/* Sorting Control */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <SlidersHorizontal size={15} color="var(--text-muted)" />
               <label htmlFor="home-sort-select" className="sr-only">
-                Sort products
+                Sắp xếp sản phẩm
               </label>
               <select
                 id="home-sort-select"
@@ -1552,11 +1754,11 @@ const Home = () => {
                   outline: 'none',
                 }}
               >
-                <option value="featured">Sort: Featured</option>
-                <option value="newest">Sort: Newest</option>
-                <option value="rating">Sort: Top Rated</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
+                <option value="featured">Sắp xếp: Nổi bật</option>
+                <option value="newest">Sắp xếp: Mới nhất</option>
+                <option value="rating">Sắp xếp: Đánh giá cao</option>
+                <option value="price-asc">Giá: Thấp đến cao</option>
+                <option value="price-desc">Giá: Cao đến thấp</option>
               </select>
             </div>
           </div>
@@ -1592,7 +1794,7 @@ const Home = () => {
                 transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease',
               }}
             >
-              All Products
+              Tất cả sản phẩm
             </button>
             {categories.map((cat) => {
               const catId = cat._id || cat.id;
@@ -1637,7 +1839,7 @@ const Home = () => {
               fontSize: '14.5px',
             }}
           >
-            No products found in this category.
+            Chưa có sản phẩm nào trong danh mục này.
           </div>
         ) : (
           <>
@@ -1658,7 +1860,7 @@ const Home = () => {
               }}
             >
               <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                Showing {Math.min(visibleCount, catalogProducts.length)} of {catalogProducts.length} products
+                Hiển thị {Math.min(visibleCount, catalogProducts.length)} trên tổng {catalogProducts.length} sản phẩm
               </span>
 
               {visibleCount < catalogProducts.length ? (
@@ -1688,7 +1890,7 @@ const Home = () => {
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  Load More Products
+                  Xem thêm sản phẩm
                 </button>
               ) : (
                 <Link
@@ -1703,7 +1905,7 @@ const Home = () => {
                     textDecoration: 'none',
                   }}
                 >
-                  <span>Open Full Shop Page</span>
+                  <span>Mở toàn bộ cửa hàng</span>
                   <ArrowRight size={14} />
                 </Link>
               )}

@@ -23,7 +23,7 @@ const AdminUsers = () => {
       const res = await api.auth.getAllUsers();
       setUsers(res.users || []);
     } catch (err) {
-      showToast(err.message || 'Failed to load user accounts.', 'error');
+      showToast(err.message || 'Không thể tải danh sách người dùng.', 'error');
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ const AdminUsers = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied. Administrator privileges required.', 'error');
+      showToast('Bạn không có quyền quản trị để truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -41,11 +41,11 @@ const AdminUsers = () => {
   const executeRoleChange = async (userId, newRole) => {
     try {
       await api.auth.updateUserRole(userId, newRole);
-      showToast('User role updated successfully!', 'success');
+      showToast('Đã cập nhật vai trò người dùng thành công!', 'success');
       setPendingSelfRole(null);
       loadUsers();
     } catch (err) {
-      showToast(err.message || 'Failed to update user role.', 'error');
+      showToast(err.message || 'Không thể cập nhật vai trò người dùng.', 'error');
     }
   };
 
@@ -86,10 +86,10 @@ const AdminUsers = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span className="ui-icon-box-lg"><Users size={20} strokeWidth={1.75} /></span> Customer & Staff Management
+              <span className="ui-icon-box-lg"><Users size={20} strokeWidth={1.75} /></span> Quản lý người dùng
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-              View registered users, assign roles, and inspect account activity ({users.length} total users).
+              Xem danh sách tài khoản đăng ký, phân quyền vai trò và theo dõi hoạt động ({users.length} người dùng).
             </p>
           </div>
         </div>
@@ -101,7 +101,7 @@ const AdminUsers = () => {
           <Search size={18} color="var(--text-muted)" />
           <input
             type="text"
-            placeholder="Search by customer name or email..."
+            placeholder="Tìm theo tên khách hàng hoặc email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -116,9 +116,9 @@ const AdminUsers = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Role:</span>
+          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Vai trò:</span>
           <select
-            aria-label="Filter users by role"
+            aria-label="Lọc người dùng theo vai trò"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             style={{
@@ -132,11 +132,11 @@ const AdminUsers = () => {
               cursor: 'pointer'
             }}
           >
-            <option value="all">All Roles</option>
-            <option value="customer">Customer</option>
-            <option value="admin">Admin</option>
-            <option value="warehouse">Warehouse</option>
-            <option value="support">Support</option>
+            <option value="all">Tất cả vai trò</option>
+            <option value="customer">Khách hàng</option>
+            <option value="admin">Quản trị viên</option>
+            <option value="warehouse">Kho vận</option>
+            <option value="support">Chăm sóc KH</option>
           </select>
         </div>
       </div>
@@ -144,25 +144,25 @@ const AdminUsers = () => {
       {/* Users Table */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-          Loading user records...
+          Đang tải danh sách người dùng...
         </div>
       ) : filteredUsers.length === 0 ? (
         <div className="admin-surface" style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
           <div className="ui-empty-icon">
             <Users size={26} strokeWidth={1.6} />
           </div>
-          <p style={{ fontSize: '16px', fontWeight: '500' }}>No users match the search filter.</p>
+          <p style={{ fontSize: '16px', fontWeight: '500' }}>Không tìm thấy người dùng phù hợp.</p>
         </div>
       ) : (
         <div className="admin-surface" style={{ overflowX: 'auto', padding: '0' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', background: 'var(--bg-elevated)' }}>
-                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>User</th>
+                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Người dùng</th>
                 <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Email</th>
-                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Role</th>
-                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Joined</th>
-                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600', textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Vai trò</th>
+                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600' }}>Ngày tham gia</th>
+                <th style={{ padding: '16px 20px', color: 'var(--text-secondary)', fontWeight: '600', textAlign: 'right' }}>Phân quyền</th>
               </tr>
             </thead>
             <tbody>
@@ -171,7 +171,7 @@ const AdminUsers = () => {
                 const isSelf = u.id === currentUser?.id || u._id === currentUser?._id;
                 return (
                   <tr key={u.id || u._id} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                    <td style={{ padding: '16px 20px' }} aria-label={u.name || u.email || 'User'}>
+                    <td style={{ padding: '16px 20px' }} aria-label={u.name || u.email || 'Người dùng'}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div style={{
                           width: '36px',
@@ -189,9 +189,9 @@ const AdminUsers = () => {
                         </div>
                         <div>
                           <div style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                            {u.name} {isSelf && <span style={{ fontSize: '11px', color: 'var(--brand)', fontWeight: '700' }}>(You)</span>}
+                            {u.name} {isSelf && <span style={{ fontSize: '11px', color: 'var(--brand)', fontWeight: '700' }}>(Bạn)</span>}
                           </div>
-                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>ID: {String(u.id || u._id).slice(-6)}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Mã: {String(u.id || u._id).slice(-6)}</div>
                         </div>
                       </div>
                     </td>
@@ -212,32 +212,32 @@ const AdminUsers = () => {
                       </span>
                     </td>
                     <td style={{ padding: '16px 20px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : 'N/A'}
+                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '—'}
                     </td>
                     <td style={{ padding: '16px 20px', textAlign: 'right' }}>
                       {pendingSelfRole && (pendingSelfRole.userId === (u.id || u._id)) ? (
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                           <span style={{ fontSize: '12px', color: '#f59e0b', fontWeight: '600' }}>
-                            Revoke admin to "{pendingSelfRole.newRole}"?
+                            Đổi quyền của bạn sang "{pendingSelfRole.newRole}"?
                           </span>
                           <button
                             type="button"
                             onClick={() => executeRoleChange(pendingSelfRole.userId, pendingSelfRole.newRole)}
                             style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#ef4444', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                           >
-                            Confirm
+                            Xác nhận
                           </button>
                           <button
                             type="button"
                             onClick={() => setPendingSelfRole(null)}
                             style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid var(--glass-border)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                           >
-                            Cancel
+                            Hủy
                           </button>
                         </div>
                       ) : (
                         <select
-                          aria-label={`Change role for ${u.name || u.email}`}
+                          aria-label={`Đổi vai trò cho ${u.name || u.email}`}
                           value={u.role}
                           onChange={(e) => handleRoleChange(u.id || u._id, e.target.value)}
                           style={{
@@ -251,10 +251,10 @@ const AdminUsers = () => {
                             outline: 'none'
                           }}
                         >
-                          <option value="customer">Customer</option>
-                          <option value="admin">Admin</option>
-                          <option value="warehouse">Warehouse</option>
-                          <option value="support">Support</option>
+                          <option value="customer">Khách hàng</option>
+                          <option value="admin">Quản trị viên</option>
+                          <option value="warehouse">Kho vận</option>
+                          <option value="support">Chăm sóc KH</option>
                         </select>
                       )}
                     </td>

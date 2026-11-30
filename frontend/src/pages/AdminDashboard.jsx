@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { DashboardSkeleton } from '../components/SkeletonLoader';
 import AdminNav from '../components/AdminNav';
-import { formatVND } from '../utils/formatters';
+import { formatVND, formatOrderStatus } from '../utils/formatters';
 import { ResponsiveContainer, ComposedChart, AreaChart, Area, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { DollarSign, ShoppingCart, Users, Package, ArrowRight, Eye, LayoutDashboard } from 'lucide-react';
 
@@ -26,7 +26,7 @@ const AdminDashboard = () => {
   // Access control
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied.', 'error');
+      showToast('Bạn không có quyền truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -36,7 +36,7 @@ const AdminDashboard = () => {
         const res = await api.analytics.getDashboardStats();
         setData(res);
       } catch (err) {
-        showToast(err.message || 'Failed to load report data.', 'error');
+        showToast(err.message || 'Không thể tải dữ liệu báo cáo.', 'error');
       } finally {
         setLoading(false);
       }
@@ -65,28 +65,28 @@ const AdminDashboard = () => {
   }) || [];
 
   const statusData = [
-    { name: 'Pending', value: data.stats?.statusCounts?.pending || 0, color: '#f59e0b' },
-    { name: 'Confirmed', value: data.stats?.statusCounts?.confirmed || 0, color: '#3b82f6' },
-    { name: 'Packaging', value: data.stats?.statusCounts?.packaging || 0, color: '#6366f1' },
-    { name: 'Shipping', value: data.stats?.statusCounts?.shipping || 0, color: '#0ea5e9' },
-    { name: 'Delivered', value: data.stats?.statusCounts?.delivered || 0, color: '#10b981' },
-    { name: 'Completed', value: data.stats?.statusCounts?.completed || 0, color: '#2454F4' },
-    { name: 'Cancelled', value: data.stats?.statusCounts?.cancelled || 0, color: '#ef4444' },
-    { name: 'Refund Req.', value: data.stats?.statusCounts?.refund_requested || 0, color: '#f97316' },
-    { name: 'Refunded', value: data.stats?.statusCounts?.refund_completed || 0, color: '#64748b' }
+    { name: 'Chờ xác nhận', value: data.stats?.statusCounts?.pending || 0, color: '#f59e0b' },
+    { name: 'Đã xác nhận', value: data.stats?.statusCounts?.confirmed || 0, color: '#3b82f6' },
+    { name: 'Đang đóng gói', value: data.stats?.statusCounts?.packaging || 0, color: '#6366f1' },
+    { name: 'Đang giao', value: data.stats?.statusCounts?.shipping || 0, color: '#0ea5e9' },
+    { name: 'Đã giao', value: data.stats?.statusCounts?.delivered || 0, color: '#10b981' },
+    { name: 'Hoàn tất', value: data.stats?.statusCounts?.completed || 0, color: '#2454F4' },
+    { name: 'Đã hủy', value: data.stats?.statusCounts?.cancelled || 0, color: '#ef4444' },
+    { name: 'Yêu cầu hoàn', value: data.stats?.statusCounts?.refund_requested || 0, color: '#f97316' },
+    { name: 'Đã hoàn tiền', value: data.stats?.statusCounts?.refund_completed || 0, color: '#64748b' }
   ].filter(item => item.value > 0);
 
   const bestSellersData = data.bestSellers?.map(item => ({
-    name: item.product?.name ? (item.product.name.length > 15 ? item.product.name.slice(0, 15) + '...' : item.product.name) : 'Product',
+    name: item.product?.name ? (item.product.name.length > 15 ? item.product.name.slice(0, 15) + '...' : item.product.name) : 'Sản phẩm',
     Revenue: parseFloat(item.revenue),
     Units: parseInt(item.totalSold)
   })) || [];
 
   const statCards = [
-    { title: 'Cumulative Revenue', value: formatVND(data.stats?.totalRevenue), icon: <DollarSign size={20} strokeWidth={1.75} /> },
-    { title: 'Total Orders', value: data.stats?.totalOrders, icon: <ShoppingCart size={20} strokeWidth={1.75} /> },
-    { title: 'Registered Customers', value: data.stats?.totalUsers, icon: <Users size={20} strokeWidth={1.75} /> },
-    { title: 'Pending Orders', value: data.stats?.statusCounts?.pending || 0, icon: <Package size={20} strokeWidth={1.75} /> }
+    { title: 'Tổng doanh thu', value: formatVND(data.stats?.totalRevenue), icon: <DollarSign size={20} strokeWidth={1.75} /> },
+    { title: 'Tổng đơn hàng', value: data.stats?.totalOrders, icon: <ShoppingCart size={20} strokeWidth={1.75} /> },
+    { title: 'Khách hàng đăng ký', value: data.stats?.totalUsers, icon: <Users size={20} strokeWidth={1.75} /> },
+    { title: 'Đơn chờ xác nhận', value: data.stats?.statusCounts?.pending || 0, icon: <Package size={20} strokeWidth={1.75} /> }
   ];
 
   return (
@@ -96,9 +96,9 @@ const AdminDashboard = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '20px' }}>
         <div>
           <h1 style={{ fontSize: '32px', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="ui-icon-box-lg"><LayoutDashboard size={20} strokeWidth={1.75} /></span> Admin Dashboard
+            <span className="ui-icon-box-lg"><LayoutDashboard size={20} strokeWidth={1.75} /></span> Tổng quan quản trị
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Welcome admin, {user?.name}</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Xin chào quản trị viên, {user?.name}</p>
         </div>
       </div>
 
@@ -121,14 +121,14 @@ const AdminDashboard = () => {
       <div className="admin-surface" style={{ padding: '24px', minHeight: '450px', display: 'flex', flexDirection: 'column', marginBottom: '30px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Sales and Transaction Analytics</h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Historical monthly overview of sales performance, volume, and Average Order Value (AOV)</p>
+            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Phân tích doanh thu và giao dịch</h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Tổng quan doanh thu, số lượng đơn và giá trị trung bình đơn hàng (AOV) theo tháng</p>
           </div>
           <div style={{ display: 'flex', gap: '8px', background: 'var(--bg-elevated)', padding: '4px', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
             {[
-              { id: 'composed', label: 'Overview' },
-              { id: 'revenue', label: 'Revenue' },
-              { id: 'orders', label: 'Volume' }
+              { id: 'composed', label: 'Tổng hợp' },
+              { id: 'revenue', label: 'Doanh thu' },
+              { id: 'orders', label: 'Số đơn' }
             ].map((type) => (
               <button
                 key={type.id}
@@ -170,15 +170,15 @@ const AdminDashboard = () => {
                     contentStyle={{ background: 'var(--toast-bg)', border: '1px solid var(--glass-border)', borderRadius: '10px' }}
                     labelStyle={{ color: 'var(--text-primary)', fontWeight: 'bold' }}
                     formatter={(value, name) => {
-                      if (name === 'Revenue') return [formatVND(value), 'Revenue'];
-                      if (name === 'AOV') return [formatVND(value), 'Average Order Value'];
+                      if (name === 'Doanh thu') return [formatVND(value), 'Doanh thu'];
+                      if (name === 'Giá trị TB/đơn') return [formatVND(value), 'Giá trị TB/đơn'];
                       return [value, name];
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                  <Area yAxisId="left" type="monotone" name="Revenue" dataKey="Revenue" stroke="var(--color-primary)" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
-                  <Bar yAxisId="right" name="Orders Count" dataKey="Orders" barSize={20} fill="var(--color-secondary)" radius={[4, 4, 0, 0]} opacity={0.6} />
-                  <Line yAxisId="left" type="monotone" name="AOV" dataKey="AOV" stroke="var(--color-accent)" strokeWidth={2.5} activeDot={{ r: 6 }} />
+                  <Area yAxisId="left" type="monotone" name="Doanh thu" dataKey="Revenue" stroke="var(--color-primary)" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
+                  <Bar yAxisId="right" name="Số đơn hàng" dataKey="Orders" barSize={20} fill="var(--color-secondary)" radius={[4, 4, 0, 0]} opacity={0.6} />
+                  <Line yAxisId="left" type="monotone" name="Giá trị TB/đơn" dataKey="AOV" stroke="var(--color-accent)" strokeWidth={2.5} activeDot={{ r: 6 }} />
                 </ComposedChart>
               ) : activeMainChart === 'revenue' ? (
                 <AreaChart data={composedData} margin={{ top: 10, right: -5, left: -5, bottom: 0 }}>
@@ -194,7 +194,7 @@ const AdminDashboard = () => {
                   <Tooltip
                     contentStyle={{ background: 'var(--toast-bg)', border: '1px solid var(--glass-border)', borderRadius: '10px' }}
                     labelStyle={{ color: 'var(--text-primary)', fontWeight: 'bold' }}
-                    formatter={(value) => [formatVND(value), 'Revenue']}
+                    formatter={(value) => [formatVND(value), 'Doanh thu']}
                   />
                   <Area type="monotone" dataKey="Revenue" stroke="var(--color-accent)" fillOpacity={1} fill="url(#colorRevenueOnly)" strokeWidth={2.5} />
                 </AreaChart>
@@ -207,13 +207,13 @@ const AdminDashboard = () => {
                     contentStyle={{ background: 'var(--toast-bg)', border: '1px solid var(--glass-border)', borderRadius: '10px' }}
                     labelStyle={{ color: 'var(--text-primary)', fontWeight: 'bold' }}
                   />
-                  <Line type="monotone" dataKey="Orders" stroke="var(--color-primary)" strokeWidth={2.5} activeDot={{ r: 6 }} />
+                  <Line type="monotone" name="Số đơn hàng" dataKey="Orders" stroke="var(--color-primary)" strokeWidth={2.5} activeDot={{ r: 6 }} />
                 </LineChart>
               )}
             </ResponsiveContainer>
           ) : (
             <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-              No transaction data available yet.
+              Chưa có dữ liệu giao dịch.
             </div>
           )}
         </div>
@@ -225,8 +225,8 @@ const AdminDashboard = () => {
         {/* Order Status Distribution (Donut Chart) */}
         <div className="admin-surface" style={{ padding: '24px', height: '400px', display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Order Status Share</h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Distribution of transaction states across the store</p>
+            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Tỷ lệ trạng thái đơn hàng</h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Phân bổ trạng thái giao dịch trên toàn cửa hàng</p>
           </div>
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '260px', position: 'relative' }}>
             {statusData.length > 0 ? (
@@ -248,7 +248,7 @@ const AdminDashboard = () => {
                   <Tooltip
                     contentStyle={{ background: 'var(--toast-bg)', border: '1px solid var(--glass-border)', borderRadius: '10px' }}
                     labelStyle={{ color: 'var(--text-primary)', fontWeight: 'bold' }}
-                    formatter={(value) => [value, 'Orders']}
+                    formatter={(value) => [value, 'Đơn hàng']}
                   />
                   <Legend 
                     layout="vertical"
@@ -262,7 +262,7 @@ const AdminDashboard = () => {
               </ResponsiveContainer>
             ) : (
               <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                No status data available yet.
+                Chưa có dữ liệu trạng thái.
               </div>
             )}
           </div>
@@ -271,8 +271,8 @@ const AdminDashboard = () => {
         {/* Best Sellers (Bar Chart) */}
         <div className="admin-surface" style={{ padding: '24px', height: '400px', display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Top Selling Products</h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Revenue performance comparison of top 5 best sellers</p>
+            <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '4px' }}>Sản phẩm bán chạy nhất</h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>So sánh doanh thu của 5 sản phẩm bán chạy hàng đầu</p>
           </div>
           <div style={{ flex: 1, minHeight: '260px', paddingTop: '20px' }}>
             {bestSellersData.length > 0 ? (
@@ -284,17 +284,17 @@ const AdminDashboard = () => {
                   <Tooltip
                     contentStyle={{ background: 'var(--toast-bg)', border: '1px solid var(--glass-border)', borderRadius: '10px' }}
                     formatter={(value, name) => {
-                      if (name === 'Revenue') return [formatVND(value), 'Revenue'];
+                      if (name === 'Doanh thu') return [formatVND(value), 'Doanh thu'];
                       return [value, name];
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar name="Revenue" dataKey="Revenue" fill="var(--color-accent)" radius={[0, 4, 4, 0]} barSize={16} />
+                  <Bar name="Doanh thu" dataKey="Revenue" fill="var(--color-accent)" radius={[0, 4, 4, 0]} barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
               <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                No bestseller data available yet.
+                Chưa có dữ liệu sản phẩm bán chạy.
               </div>
             )}
           </div>
@@ -304,9 +304,9 @@ const AdminDashboard = () => {
       {/* Recent Orders List */}
       <div className="admin-surface" style={{ padding: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h3 style={{ fontSize: '18px', color: 'var(--text-primary)' }}>Recent Orders</h3>
+          <h3 style={{ fontSize: '18px', color: 'var(--text-primary)' }}>Đơn hàng gần đây</h3>
           <Link to="/admin/orders" style={{ display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', color: 'var(--brand)', fontSize: '13px', fontWeight: '600' }}>
-            View All <ArrowRight size={14} />
+            Xem tất cả <ArrowRight size={14} />
           </Link>
         </div>
 
@@ -314,19 +314,19 @@ const AdminDashboard = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', color: 'var(--text-secondary)' }}>
-                <th style={{ padding: '12px 8px' }}>Order ID</th>
-                <th style={{ padding: '12px 8px' }}>Customer</th>
-                <th style={{ padding: '12px 8px' }}>Total</th>
-                <th style={{ padding: '12px 8px' }}>Payment</th>
-                <th style={{ padding: '12px 8px' }}>Status</th>
-                <th style={{ padding: '12px 8px', textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: '12px 8px' }}>Mã đơn</th>
+                <th style={{ padding: '12px 8px' }}>Khách hàng</th>
+                <th style={{ padding: '12px 8px' }}>Tổng tiền</th>
+                <th style={{ padding: '12px 8px' }}>Thanh toán</th>
+                <th style={{ padding: '12px 8px' }}>Trạng thái</th>
+                <th style={{ padding: '12px 8px', textAlign: 'right' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {data.recentOrders?.map(order => (
                 <tr key={order.id} style={{ borderBottom: '1px solid var(--glass-border)', color: 'var(--text-primary)' }}>
                   <td style={{ padding: '16px 8px', fontWeight: '700' }}>#{String(order.id || order._id).slice(-6)}</td>
-                  <td style={{ padding: '16px 8px' }} aria-label={order.user?.name || order.user?.email || 'Customer'}>
+                  <td style={{ padding: '16px 8px' }} aria-label={order.user?.name || order.user?.email || 'Khách hàng'}>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       <span>{order.user?.name}</span>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{order.user?.email}</span>
@@ -335,7 +335,7 @@ const AdminDashboard = () => {
                   <td style={{ padding: '16px 8px', fontWeight: '600' }}>{formatVND(order.totalAmount)}</td>
                   <td style={{ padding: '16px 8px' }}>
                     <span className={`badge ${order.paymentStatus === 'paid' ? 'badge-success' : 'badge-warning'}`}>
-                      {order.paymentStatus === 'paid' ? 'Paid' : 'Unpaid'}
+                      {order.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}
                     </span>
                   </td>
                   <td style={{ padding: '16px 8px' }}>
@@ -345,11 +345,11 @@ const AdminDashboard = () => {
                       order.status === 'cancelled' || order.status === 'refund_completed' ? 'badge-error' :
                       'badge-primary'
                     }`}>
-                      {order.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      {formatOrderStatus(order.status)}
                     </span>
                   </td>
                   <td style={{ padding: '16px 8px', textAlign: 'right' }}>
-                    <Link to="/admin/orders" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: '12px', borderRadius: '6px' }} title="View Details" aria-label={`View order ${String(order.id || order._id).slice(-6)}`}>
+                    <Link to="/admin/orders" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: '12px', borderRadius: '6px' }} title="Xem chi tiết" aria-label={`Xem đơn hàng ${String(order.id || order._id).slice(-6)}`}>
                       <Eye size={14} />
                     </Link>
                   </td>

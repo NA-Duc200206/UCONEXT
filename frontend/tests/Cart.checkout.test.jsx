@@ -77,22 +77,22 @@ describe('Cart COD checkout flow', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Proceed to Checkout/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tiến hành đặt hàng/i }));
 
     fireEvent.change(screen.getByPlaceholderText(/0912 345 678/i), {
       target: { value: '0909123456' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Hanoi \/ Ho Chi Minh City/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Hà Nội \/ TP\. Hồ Chí Minh/i), {
       target: { value: 'Ho Chi Minh City' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/120 Tran Duy Hung/i), {
+    fireEvent.change(screen.getByPlaceholderText(/120 Trần Duy Hưng/i), {
       target: { value: '88 Nguyen Hue, District 1' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Deliver during business hours/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Giao giờ hành chính/i), {
       target: { value: 'Call before arrival' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Place Order \(COD\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Đặt hàng \(COD\)/i }));
 
     await waitFor(() => expect(mockCreateOrder).toHaveBeenCalledTimes(1));
 

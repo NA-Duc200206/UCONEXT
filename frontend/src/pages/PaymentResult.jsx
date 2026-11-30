@@ -83,19 +83,19 @@ const PaymentResult = () => {
             setOrderId(res.orderId);
             setMessage(res.message);
             triggerConfetti();
-            showToast('Payment successful!', 'success');
+            showToast('Thanh toán thành công!', 'success');
           } else {
             await restorePendingVnpayCart();
             setStatus('failed');
             setOrderId(res.orderId);
-            setMessage(res.message || 'Payment unsuccessful.');
-            showToast('Payment failed. Your cart items have been restored.', 'error');
+            setMessage(res.message || 'Thanh toán chưa thành công.');
+            showToast('Thanh toán thất bại. Giỏ hàng của bạn đã được khôi phục.', 'error');
           }
         } catch (error) {
           await restorePendingVnpayCart();
           setStatus('failed');
-          setMessage(error.message || 'Transaction digital signature verification failed.');
-          showToast('Payment verification error.', 'error');
+          setMessage(error.message || 'Xác thực chữ ký giao dịch thất bại.');
+          showToast('Lỗi xác thực thanh toán.', 'error');
         } finally {
           setLoading(false);
         }
@@ -104,7 +104,7 @@ const PaymentResult = () => {
 
       // 3. Fallback: No params, just render simple error or redirect
       setStatus('failed');
-      setMessage('No valid transaction information found.');
+      setMessage('Không tìm thấy thông tin giao dịch hợp lệ.');
       setLoading(false);
     };
 
@@ -115,8 +115,8 @@ const PaymentResult = () => {
     return (
       <div style={{ padding: '80px 5%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <Loader2 size={36} strokeWidth={1.75} className="animate-spin" style={{ color: 'var(--text-primary)', marginBottom: '24px' }} />
-        <h2 style={{ fontSize: '20px', color: 'var(--text-primary)' }}>Verifying transaction details...</h2>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Please do not close or reload this page.</p>
+        <h2 style={{ fontSize: '20px', color: 'var(--text-primary)' }}>Đang xác thực thông tin giao dịch...</h2>
+        <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Vui lòng không đóng hoặc tải lại trang này.</p>
         
         <style>{`
           .animate-spin {
@@ -182,14 +182,14 @@ const PaymentResult = () => {
 
         {/* Heading */}
         <h1 style={{ fontSize: '28px', color: 'var(--text-primary)', marginBottom: '16px' }}>
-          {isSuccess ? 'Order placed successfully!' : 'Transaction Failed'}
+          {isSuccess ? 'Đặt hàng thành công!' : 'Giao dịch thất bại'}
         </h1>
 
         {/* Message */}
         <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.6', marginBottom: '32px' }}>
-          {status === 'success' && `Thank you for shopping with us! Your order #${orderId} has been successfully paid online via VNPAY gateway and is being prepared for packaging.`}
-          {status === 'cod_success' && 'Your order has been received and is being processed. We will contact you soon to confirm the details before shipping via Cash on Delivery.'}
-          {status === 'failed' && (message || 'An error occurred during your payment process. Please contact support or try making the payment again.')}
+          {status === 'success' && `Cảm ơn bạn đã mua sắm tại UCONEXT! Đơn hàng #${orderId} đã được thanh toán trực tuyến qua cổng VNPAY và đang được chuẩn bị đóng gói.`}
+          {status === 'cod_success' && 'Đơn hàng của bạn đã được tiếp nhận và đang xử lý. Chúng tôi sẽ liên hệ xác nhận trước khi giao hàng thu hộ (COD).'}
+          {status === 'failed' && (message || 'Đã xảy ra lỗi trong quá trình thanh toán. Vui lòng thử lại hoặc liên hệ bộ phận hỗ trợ.')}
         </p>
 
         {/* Info panel */}
@@ -204,13 +204,13 @@ const PaymentResult = () => {
             textAlign: 'left'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Order Code:</span>
+              <span style={{ color: 'var(--text-secondary)' }}>Mã đơn hàng:</span>
               <span style={{ color: 'var(--text-primary)', fontWeight: '700' }}>#{orderId}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Payment Method:</span>
+              <span style={{ color: 'var(--text-secondary)' }}>Phương thức thanh toán:</span>
               <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>
-                {status === 'cod_success' ? 'COD - Cash on Delivery' : 'VNPAY Online Payment'}
+                {status === 'cod_success' ? 'Thanh toán khi nhận hàng (COD)' : 'Thanh toán trực tuyến VNPAY'}
               </span>
             </div>
           </div>
@@ -221,19 +221,19 @@ const PaymentResult = () => {
           {isSuccess ? (
             <>
               <Link to="/products" className="btn btn-primary" style={{ padding: '12px', background: 'var(--brand)', color: '#ffffff', border: 'none' }}>
-                Continue Shopping
+                Tiếp tục mua sắm
               </Link>
               <Link to="/orders" className="btn btn-secondary" style={{ padding: '12px' }}>
-                View My Orders
+                Xem đơn hàng của tôi
               </Link>
             </>
           ) : (
             <>
               <Link to="/cart" className="btn btn-primary" style={{ padding: '12px', background: 'var(--brand)', color: '#ffffff', border: 'none' }}>
-                Back to Cart to Retry
+                Quay lại giỏ hàng để thử lại
               </Link>
               <Link to="/" className="btn btn-secondary" style={{ padding: '12px' }}>
-                Go to Home
+                Về trang chủ
               </Link>
             </>
           )}

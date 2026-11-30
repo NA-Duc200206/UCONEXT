@@ -48,7 +48,11 @@ const Cart = () => {
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [couponFeedback, setCouponFeedback] = useState(null);
   const [activeCoupons, setActiveCoupons] = useState([]);
+  const [savedVouchers, setSavedVouchers] = useState([]);
+  const [voucherPickerOpen, setVoucherPickerOpen] = useState(false);
   const validatedSubtotalRef = useRef(null);
+
+  const userId = user?.id || user?._id || null;
 
   useEffect(() => {
     let mounted = true;
@@ -85,6 +89,25 @@ const Cart = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!userId || !api.auth?.getVouchers) {
+      setSavedVouchers([]);
+      return undefined;
+    }
+    let mounted = true;
+    api.auth
+      .getVouchers()
+      .then((res) => {
+        if (mounted) setSavedVouchers((res?.vouchers || []).filter((v) => v.status === 'active'));
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
   const subtotal = getCartTotal();
   // Free shipping on orders over 1,000,000 VND, otherwise 30,000 VND
   const shippingFee = subtotal > 1000000 ? 0 : 30000;
@@ -96,7 +119,7 @@ const Cart = () => {
     setCouponFeedback(null);
     const trimmed = rawCode.trim();
     if (!trimmed) {
-      setCouponFeedback({ type: 'error', message: 'Please enter a coupon code.' });
+      setCouponFeedback({ type: 'error', message: 'Vui lòng nhập mã giảm giá.' });
       return;
     }
 
@@ -109,13 +132,13 @@ const Cart = () => {
       setAppliedCode(res.code);
       setCouponFeedback({
         type: 'success',
-        message: `Coupon "${res.code}" applied (-${formatCurrency(res.discountAmount)}).`,
+        message: `Đã áp dụng mã "${res.code}" (-${formatCurrency(res.discountAmount)}).`,
       });
     } catch (err) {
       validatedSubtotalRef.current = null;
       setAppliedCode('');
       setDiscountAmount(0);
-      setCouponFeedback({ type: 'error', message: err.message || 'Invalid or expired coupon code.' });
+      setCouponFeedback({ type: 'error', message: err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn.' });
     } finally {
       setValidatingCoupon(false);
     }
@@ -135,7 +158,7 @@ const Cart = () => {
         setDiscountAmount(res.discountAmount);
         setCouponFeedback({
           type: 'success',
-          message: `Coupon "${res.code}" applied (-${formatVND(res.discountAmount)}).`,
+          message: `Đã áp dụng mã "${res.code}" (-${formatVND(res.discountAmount)}).`,
         });
       } catch (err) {
         if (cancelled) return;
@@ -144,7 +167,7 @@ const Cart = () => {
         setDiscountAmount(0);
         setCouponFeedback({
           type: 'error',
-          message: err.message || 'Coupon is no longer valid for the updated cart total.',
+          message: err.message || 'Mã giảm giá không còn áp dụng cho tổng đơn hàng hiện tại.',
         });
       }
     };
@@ -213,7 +236,7 @@ const Cart = () => {
     setCheckoutFeedback(null);
 
     if (!fullName.trim() || !phoneNumber.trim() || !streetAddress.trim() || (!selectedAddressId && !provinceCity.trim())) {
-      setCheckoutFeedback({ type: 'error', message: 'Please fill in recipient name, phone, city, and address.' });
+      setCheckoutFeedback({ type: 'error', message: 'Vui lòng điền đầy đủ họ tên, số điện thoại, tỉnh/thành và địa chỉ nhận hàng.' });
       return;
     }
 
@@ -259,7 +282,7 @@ const Cart = () => {
         navigate(`/payment-result?method=cod&orderId=${encodeURIComponent(createdOrderId)}`);
       }
     } catch (error) {
-      setCheckoutFeedback({ type: 'error', message: error.message || 'Failed to place order. Please try again.' });
+      setCheckoutFeedback({ type: 'error', message: error.message || 'Đặt hàng thất bại. Vui lòng thử lại.' });
     } finally {
       setCheckingOut(false);
     }
@@ -273,7 +296,7 @@ const Cart = () => {
           <ShoppingBag size={26} strokeWidth={1.6} />
         </div>
         <h2 style={{ fontSize: '26px', color: 'var(--text-primary)', marginBottom: '12px', fontWeight: '700' }}>
-          Your cart is empty
+          Giỏ hàng của bạn đang trống
         </h2>
         <p
           style={{
@@ -286,7 +309,7 @@ const Cart = () => {
             lineHeight: '1.6',
           }}
         >
-          No items in your cart? Browse our shop for the latest electronics, apparel, and lifestyle essentials.
+          Chưa có sản phẩm nào trong giỏ hàng. Hãy khám phá cửa hàng để chọn những sản phẩm công nghệ, thời trang và tiện ích mới nhất.
         </p>
         <Link
           to="/products"
@@ -301,7 +324,7 @@ const Cart = () => {
             border: 'none',
           }}
         >
-          <ShoppingBag size={16} /> Continue Shopping
+          <ShoppingBag size={16} /> Tiếp tục mua sắm
         </Link>
         <style>{`
           .cart-page-container {
@@ -324,10 +347,10 @@ const Cart = () => {
     <div className="cart-page-container">
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '28px', flexWrap: 'wrap', gap: '12px' }}>
         <h1 style={{ fontSize: '32px', fontWeight: '800', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-          Shopping Cart
+          Giỏ hàng
         </h1>
         <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: '600' }}>
-          {cart.reduce((sum, item) => sum + item.quantity, 0)} items
+          {cart.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm
         </span>
       </div>
 
@@ -390,7 +413,7 @@ const Cart = () => {
                             color: 'var(--text-secondary)',
                           }}
                         >
-                          Color: {item.color}
+                          Màu sắc: {item.color}
                         </span>
                       )}
                       {item.size && (
@@ -405,18 +428,18 @@ const Cart = () => {
                             color: 'var(--text-secondary)',
                           }}
                         >
-                          Size: {item.size}
+                          Kích thước: {item.size}
                         </span>
                       )}
                     </div>
                   ) : (
                     <span style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
-                      Standard
+                      Tiêu chuẩn
                     </span>
                   )}
 
                   <span style={{ fontSize: '14.5px', color: 'var(--text-secondary)', fontWeight: '500' }}>
-                    Unit Price: {formatCurrency(item.price)}
+                    Đơn giá: {formatCurrency(item.price)}
                   </span>
                 </div>
 
@@ -436,7 +459,7 @@ const Cart = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
-                    aria-label="Decrease quantity"
+                    aria-label="Giảm số lượng"
                   >
                     <Minus size={14} />
                   </button>
@@ -465,7 +488,7 @@ const Cart = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
-                    aria-label="Increase quantity"
+                    aria-label="Tăng số lượng"
                   >
                     <Plus size={14} />
                   </button>
@@ -473,7 +496,7 @@ const Cart = () => {
 
                 {/* Subtotal Calculation */}
                 <div className="cart-item-subtotal">
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>Subtotal</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>Thành tiền</span>
                   <span style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     {formatCurrency(itemSubtotal)}
                   </span>
@@ -493,8 +516,8 @@ const Cart = () => {
                     justifySelf: 'end',
                   }}
                   className="delete-item-btn cart-item-delete"
-                  title="Remove from cart"
-                  aria-label="Remove item"
+                  title="Xóa khỏi giỏ hàng"
+                  aria-label="Xóa sản phẩm"
                 >
                   <Trash2 size={18} />
                 </button>
@@ -526,18 +549,18 @@ const Cart = () => {
                 paddingBottom: '14px',
               }}
             >
-              Order Summary
+              Tóm tắt đơn hàng
             </h2>
 
             {/* Pricing breakdown */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', fontSize: '15px', color: 'var(--text-secondary)' }}>
-                <span>Subtotal</span>
+                <span>Tạm tính</span>
                 <span style={{ fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{formatCurrency(subtotal)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', fontSize: '15px', color: 'var(--text-secondary)' }}>
-                <span>Shipping Fee</span>
-                <span style={{ fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{shippingFee === 0 ? 'Free' : formatCurrency(shippingFee)}</span>
+                <span>Phí vận chuyển</span>
+                <span style={{ fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{shippingFee === 0 ? 'Miễn phí' : formatCurrency(shippingFee)}</span>
               </div>
 
               {/* Promo Code Discount */}
@@ -553,7 +576,7 @@ const Cart = () => {
                     fontWeight: '600',
                   }}
                 >
-                  <span>Discount ({appliedCode || 'Coupon'})</span>
+                  <span>Giảm giá ({appliedCode || 'Voucher'})</span>
                   <span style={{ whiteSpace: 'nowrap' }}>-{formatCurrency(discountAmount)}</span>
                 </div>
               )}
@@ -575,7 +598,7 @@ const Cart = () => {
                   }}
                 >
                   <Truck size={15} style={{ flexShrink: 0 }} />
-                  <span>Add {formatCurrency(1000000 - subtotal)} more for Free Shipping!</span>
+                  <span>Mua thêm {formatCurrency(1000000 - subtotal)} để được miễn phí vận chuyển!</span>
                 </div>
               )}
 
@@ -594,7 +617,7 @@ const Cart = () => {
                   marginTop: '4px',
                 }}
               >
-                <span>Total</span>
+                <span>Tổng thanh toán</span>
                 <span style={{ color: 'var(--brand)', whiteSpace: 'nowrap' }}>{formatCurrency(total)}</span>
               </div>
             </div>
@@ -610,7 +633,7 @@ const Cart = () => {
                       setPromoCode(e.target.value);
                       if (couponFeedback) setCouponFeedback(null);
                     }}
-                    placeholder="Promo code (e.g. UCONEXT10)..."
+                    placeholder="Nhập mã giảm giá (VD: UCONEXT10)..."
                     className="glass-input"
                     style={{ height: '42px', padding: '0 12px 0 36px', fontSize: '13.5px', textTransform: 'uppercase' }}
                     disabled={!!appliedCode}
@@ -626,9 +649,9 @@ const Cart = () => {
                     onClick={handleRemoveCoupon}
                     className="btn btn-secondary"
                     style={{ padding: '0 14px', fontSize: '13px', height: '42px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}
-                    title="Remove coupon"
+                    title="Gỡ mã giảm giá"
                   >
-                    <X size={14} /> Clear
+                    <X size={14} /> Gỡ
                   </button>
                 ) : (
                   <button
@@ -637,45 +660,82 @@ const Cart = () => {
                     style={{ padding: '0 18px', fontSize: '13.5px', height: '42px', fontWeight: '700', flexShrink: 0 }}
                     disabled={validatingCoupon}
                   >
-                    {validatingCoupon ? 'Checking...' : 'Apply'}
+                    {validatingCoupon ? 'Đang kiểm tra...' : 'Áp dụng'}
                   </button>
                 )}
               </form>
 
-              {/* Suggested Active Coupons */}
-              {activeCoupons.length > 0 && !appliedCode && (
-                <div style={{ marginTop: '10px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '6px', fontWeight: '600' }}>
-                    Available Coupons (click to apply):
-                  </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {activeCoupons.map((coupon) => {
-                      const label =
-                        coupon.discountType === 'percentage'
-                          ? `${coupon.discountValue}% off`
-                          : `-${formatCurrency(coupon.discountValue)}`;
-                      return (
-                        <button
-                          key={coupon._id || coupon.code}
-                          type="button"
-                          onClick={() => applyCouponCode(coupon.code)}
-                          disabled={validatingCoupon}
-                          className="coupon-chip"
-                          title={
-                            coupon.minOrderAmount > 0
-                              ? `Min order: ${formatCurrency(coupon.minOrderAmount)}`
-                              : 'Click to apply coupon'
-                          }
-                        >
-                          <Tag size={11} />
-                          <span>{coupon.code}</span>
-                          <span style={{ opacity: 0.75 }}>({label})</span>
-                        </button>
-                      );
-                    })}
+              {/* 1-Click Saved & Available Voucher Picker */}
+              {(savedVouchers.length > 0 || activeCoupons.length > 0) && !appliedCode && (() => {
+                const seen = new Set();
+                const merged = [];
+                savedVouchers.forEach((v) => {
+                  const code = String(v.code).toUpperCase();
+                  if (!seen.has(code)) {
+                    seen.add(code);
+                    merged.push({ ...v, isSavedWallet: true });
+                  }
+                });
+                activeCoupons.forEach((v) => {
+                  const code = String(v.code).toUpperCase();
+                  if (!seen.has(code)) {
+                    seen.add(code);
+                    merged.push({ ...v, isSavedWallet: false });
+                  }
+                });
+                return (
+                  <div style={{ marginTop: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setVoucherPickerOpen((prev) => !prev)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#2454F4',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0,
+                        marginBottom: '6px',
+                      }}
+                    >
+                      {voucherPickerOpen
+                        ? 'Ẩn danh sách mã giảm giá ▲'
+                        : `Chọn mã giảm giá (${merged.length} mã khả dụng) ▼`}
+                    </button>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {(voucherPickerOpen ? merged : merged.slice(0, 3)).map((coupon) => {
+                        const eligible = !coupon.minOrderAmount || subtotal >= coupon.minOrderAmount;
+                        const label =
+                          coupon.discountType === 'percentage'
+                            ? `Giảm ${coupon.discountValue}%`
+                            : `-${formatCurrency(coupon.discountValue)}`;
+                        return (
+                          <button
+                            key={coupon._id || coupon.code}
+                            type="button"
+                            onClick={() => applyCouponCode(coupon.code)}
+                            disabled={validatingCoupon || !eligible}
+                            className="coupon-chip"
+                            style={{ opacity: eligible ? 1 : 0.55 }}
+                            title={
+                              eligible
+                                ? 'Bấm để áp dụng mã giảm giá'
+                                : `Cần đơn tối thiểu ${formatCurrency(coupon.minOrderAmount)}`
+                            }
+                          >
+                            <Tag size={11} />
+                            {coupon.isSavedWallet && <CheckCircle2 size={11} color="#10b981" />}
+                            <span>{coupon.code}</span>
+                            <span style={{ opacity: 0.78 }}>({label})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {couponFeedback && (
                 <div
@@ -711,7 +771,7 @@ const Cart = () => {
                 {/* Structured Shipping Details */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <div style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '700' }}>
-                    Shipping Information
+                    Thông tin nhận hàng
                   </div>
 
                   {savedAddresses.length > 0 && (
@@ -729,10 +789,10 @@ const Cart = () => {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>
                           <MapPin size={13} strokeWidth={1.75} color="var(--text-secondary)" />
-                          Saved Addresses
+                          Địa chỉ đã lưu
                         </span>
                         <Link to="/settings" style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--brand)', textDecoration: 'none' }}>
-                          Manage
+                          Quản lý
                         </Link>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -757,7 +817,7 @@ const Cart = () => {
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px', flexWrap: 'wrap' }}>
                                 <span style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-primary)' }}>
-                                  {addr.label || 'Home'}
+                                  {addr.label || 'Nhà riêng'}
                                 </span>
                                 {addr.isDefault && (
                                   <span
@@ -770,7 +830,7 @@ const Cart = () => {
                                       color: 'var(--brand)',
                                     }}
                                   >
-                                    Default
+                                    Mặc định
                                   </span>
                                 )}
                                 <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
@@ -790,13 +850,13 @@ const Cart = () => {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <div>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                        Recipient Name *
+                        Họ và tên người nhận *
                       </span>
                       <input
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. David Nguyen"
+                        placeholder="VD: Nguyễn Văn An"
                         className="glass-input"
                         style={{ height: '40px', fontSize: '13px' }}
                         required
@@ -804,7 +864,7 @@ const Cart = () => {
                     </div>
                     <div>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                        Phone Number *
+                        Số điện thoại *
                       </span>
                       <input
                         type="tel"
@@ -820,13 +880,13 @@ const Cart = () => {
 
                   <div>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                      Province / City {selectedAddressId ? '(Optional if included above)' : '*'}
+                      Tỉnh / Thành phố {selectedAddressId ? '(Tùy chọn nếu đã có ở trên)' : '*'}
                     </span>
                     <input
                       type="text"
                       value={provinceCity}
                       onChange={(e) => setProvinceCity(e.target.value)}
-                      placeholder="e.g. Hanoi / Ho Chi Minh City / Da Nang"
+                      placeholder="VD: Hà Nội / TP. Hồ Chí Minh / Đà Nẵng"
                       className="glass-input"
                       style={{ height: '40px', fontSize: '13px' }}
                       required={!selectedAddressId}
@@ -835,13 +895,13 @@ const Cart = () => {
 
                   <div>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                      Street Address / Ward / District *
+                      Địa chỉ chi tiết (Số nhà, Phường/Xã, Quận/Huyện) *
                     </span>
                     <input
                       type="text"
                       value={streetAddress}
                       onChange={(e) => setStreetAddress(e.target.value)}
-                      placeholder="e.g. 120 Tran Duy Hung, Trung Hoa, Cau Giay"
+                      placeholder="VD: 120 Trần Duy Hưng, Trung Hòa, Cầu Giấy"
                       className="glass-input"
                       style={{ height: '40px', fontSize: '13px' }}
                       required
@@ -850,13 +910,13 @@ const Cart = () => {
 
                   <div>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                      Order Note (Optional)
+                      Ghi chú đơn hàng (Không bắt buộc)
                     </span>
                     <input
                       type="text"
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
-                      placeholder="e.g. Deliver during business hours"
+                      placeholder="VD: Giao giờ hành chính"
                       className="glass-input"
                       style={{ height: '40px', fontSize: '13px' }}
                     />
@@ -866,7 +926,7 @@ const Cart = () => {
                 {/* Payment Options */}
                 <div>
                   <div style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600' }}>
-                    Payment Method
+                    Phương thức thanh toán
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* COD */}
@@ -891,7 +951,7 @@ const Cart = () => {
                         style={{ accentColor: 'var(--brand)' }}
                       />
                       <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                        COD (Cash on Delivery)
+                        Thanh toán khi nhận hàng (COD)
                       </span>
                     </label>
 
@@ -920,7 +980,7 @@ const Cart = () => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <CreditCard size={15} strokeWidth={1.75} color="var(--text-secondary)" />
                           <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                            VNPAY Online Payment
+                            Thanh toán trực tuyến VNPAY
                           </span>
                         </div>
                       </label>
@@ -957,7 +1017,7 @@ const Cart = () => {
                   disabled={checkingOut}
                   style={{ padding: '14px', fontSize: '14px', fontWeight: '700', width: '100%', marginTop: '6px' }}
                 >
-                  {checkingOut ? 'Processing...' : paymentMethod === 'vnpay' ? 'Pay with VNPAY Online' : 'Place Order (COD)'}
+                  {checkingOut ? 'Đang xử lý...' : paymentMethod === 'vnpay' ? 'Thanh toán trực tuyến VNPAY' : 'Đặt hàng (COD)'}
                 </button>
               </form>
             )}
@@ -970,7 +1030,7 @@ const Cart = () => {
                 className="btn btn-primary proceed-checkout-btn"
                 style={{ padding: '14px', fontSize: '14px', fontWeight: '700', width: '100%', marginTop: '6px' }}
               >
-                Proceed to Checkout
+                Tiến hành đặt hàng
               </button>
             )}
           </div>

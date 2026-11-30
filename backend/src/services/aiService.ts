@@ -6,6 +6,7 @@ import {
   Order,
   Review,
   AIChatSession,
+  AIProductSummary,
   IAIChatProductRef,
   IAIChatCouponRef,
   IAIChatOrderRef,
@@ -145,6 +146,8 @@ export function resetInMemoryAiBudget(): void {
   inMemoryDailyBudget.clear();
 }
 
+const INSIGHTS_DB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 export async function invalidateProductInsightsCache(productId: string): Promise<void> {
   const prefix = `cache:ai:insights:${productId}:`;
   for (const key of Array.from(productInsightsCache.keys())) {
@@ -153,6 +156,13 @@ export async function invalidateProductInsightsCache(productId: string): Promise
     }
   }
   await cacheService.invalidateByPrefix(prefix);
+  if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(productId)) {
+    try {
+      await AIProductSummary.deleteMany({ productId: new mongoose.Types.ObjectId(productId) as any });
+    } catch {
+      // Ignore L2 cache purge errors if DB is unavailable
+    }
+  }
 }
 
 export function escapeRegex(str: string): string {
@@ -1229,6 +1239,26 @@ export const aiService = {
       return cached.data;
     }
 
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const dbCached: any = await AIProductSummary.findOne({
+          cacheKey,
+          expiresAt: { $gt: new Date() },
+        }).lean();
+        if (dbCached?.data) {
+          const hit = dbCached.data as ProductInsightsResult;
+          await cacheService.set(cacheKey, hit, INSIGHTS_CACHE_TTL_SECONDS);
+          productInsightsCache.set(cacheKey, {
+            expiresAt: Date.now() + INSIGHTS_CACHE_TTL_MS,
+            data: hit,
+          });
+          return hit;
+        }
+      } catch {
+        // Fall through to LLM generation on L2 cache read error
+      }
+    }
+
     const categoryName = (product.categoryId as any)?.name || 'Product';
     const colors = Array.isArray((product as any).options?.colors) ? (product as any).options.colors : [];
     const sizes = Array.isArray((product as any).options?.sizes) ? (product as any).options.sizes : [];
@@ -1349,6 +1379,29 @@ export const aiService = {
       data: result
     });
 
+    if (mongoose.connection.readyState === 1) {
+      try {
+        await AIProductSummary.findOneAndUpdate(
+          { cacheKey },
+          {
+            $set: {
+              cacheKey,
+              productId: prodObjectId,
+              data: result,
+              expiresAt: new Date(Date.now() + INSIGHTS_DB_CACHE_TTL_MS),
+            },
+          },
+          { upsert: true, returnDocument: 'after' }
+        );
+      } catch {
+        // Ignore L2 cache write errors
+      }
+    }
+
     return result;
+  },
+
+  clearInMemoryInsightsCacheForTests(): void {
+    productInsightsCache.clear();
   }
 };

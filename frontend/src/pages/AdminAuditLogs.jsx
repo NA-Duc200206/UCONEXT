@@ -43,7 +43,7 @@ const AdminAuditLogs = () => {
       setTotalPages(res.totalPages || 1);
       setTotalLogs(res.totalLogs || 0);
     } catch (err) {
-      showToast(err.message || 'Failed to load audit logs.', 'error');
+      showToast(err.message || 'Không thể tải nhật ký kiểm tra.', 'error');
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ const AdminAuditLogs = () => {
 
   useEffect(() => {
     if (!isAdmin) {
-      showToast('Access denied.', 'error');
+      showToast('Bạn không có quyền truy cập trang này.', 'error');
       navigate('/');
       return;
     }
@@ -86,16 +86,16 @@ const AdminAuditLogs = () => {
             <span className="ui-icon-box-lg">
               <ShieldCheck size={20} strokeWidth={1.75} />
             </span>
-            Security & Admin Audit Logs
+            Nhật ký hệ thống
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-            Traceable record of administrative changes and authentication events ({totalLogs} entries).
+            Lịch sử ghi nhận toàn bộ thay đổi quản trị và sự kiện xác thực ({totalLogs} bản ghi).
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <select
-            aria-label="Filter audit logs by entity type"
+            aria-label="Lọc nhật ký theo đối tượng"
             value={targetType}
             onChange={(e) => {
               setTargetType(e.target.value);
@@ -113,7 +113,7 @@ const AdminAuditLogs = () => {
           >
             {TARGET_TYPES.map((t) => (
               <option key={t} value={t}>
-                {t === 'all' ? 'All Entities' : t}
+                {t === 'all' ? 'Tất cả đối tượng' : t}
               </option>
             ))}
           </select>
@@ -124,7 +124,7 @@ const AdminAuditLogs = () => {
             className="btn btn-secondary"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 14px' }}
           >
-            <RefreshCw size={14} /> Refresh
+            <RefreshCw size={14} /> Làm mới
           </button>
         </div>
       </div>
@@ -132,21 +132,21 @@ const AdminAuditLogs = () => {
       <div className="admin-surface" style={{ padding: '20px', overflowX: 'auto' }}>
         {loading ? (
           <p style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
-            Loading audit trail...
+            Đang tải nhật ký hệ thống...
           </p>
         ) : logs.length === 0 ? (
           <p style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)' }}>
-            No audit events recorded for this filter.
+            Chưa có bản ghi nhật ký nào cho bộ lọc này.
           </p>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '12px' }}>Timestamp</th>
-                <th style={{ padding: '12px' }}>Actor</th>
-                <th style={{ padding: '12px' }}>Action</th>
-                <th style={{ padding: '12px' }}>Target</th>
-                <th style={{ padding: '12px' }}>Change Summary</th>
+                <th style={{ padding: '12px' }}>Thời gian</th>
+                <th style={{ padding: '12px' }}>Người thực hiện</th>
+                <th style={{ padding: '12px' }}>Hành động</th>
+                <th style={{ padding: '12px' }}>Đối tượng</th>
+                <th style={{ padding: '12px' }}>Chi tiết thay đổi</th>
               </tr>
             </thead>
             <tbody>
@@ -156,11 +156,11 @@ const AdminAuditLogs = () => {
                 return (
                   <tr key={log.id || log._id} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                     <td style={{ padding: '12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                      {new Date(log.createdAt).toLocaleString('en-GB')}
+                      {new Date(log.createdAt).toLocaleString('vi-VN')}
                     </td>
                     <td style={{ padding: '12px' }}>
                       <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {log.user?.name || 'User'}
+                        {log.user?.name || 'Người dùng'}
                       </div>
                       <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                         {log.user?.email || log.ipAddress || '—'}
@@ -189,12 +189,12 @@ const AdminAuditLogs = () => {
                     <td style={{ padding: '12px', color: 'var(--text-secondary)', maxWidth: '420px' }}>
                       {oldSummary && (
                         <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          From: {oldSummary}
+                          Trước: {oldSummary}
                         </div>
                       )}
                       {newSummary && (
                         <div style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
-                          To: {newSummary}
+                          Sau: {newSummary}
                         </div>
                       )}
                       {!oldSummary && !newSummary && <span style={{ color: 'var(--text-muted)' }}>—</span>}
@@ -218,7 +218,7 @@ const AdminAuditLogs = () => {
             }}
           >
             <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-              Page {page} of {totalPages}
+              Trang {page} / {totalPages}
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
@@ -228,7 +228,7 @@ const AdminAuditLogs = () => {
                 className="btn btn-secondary"
                 style={{ padding: '6px 12px', opacity: page <= 1 ? 0.5 : 1 }}
               >
-                <ChevronLeft size={14} /> Prev
+                <ChevronLeft size={14} /> Trước
               </button>
               <button
                 type="button"
@@ -237,7 +237,7 @@ const AdminAuditLogs = () => {
                 className="btn btn-secondary"
                 style={{ padding: '6px 12px', opacity: page >= totalPages ? 0.5 : 1 }}
               >
-                Next <ChevronRight size={14} />
+                Tiếp <ChevronRight size={14} />
               </button>
             </div>
           </div>
