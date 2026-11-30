@@ -220,16 +220,16 @@ const ProductCard = ({ product }) => {
             display: 'flex',
             flexDirection: 'column',
             flex: 1,
-            gap: '5px',
+            gap: '6px',
             minWidth: 0,
-            padding: '0 2px',
+            padding: '2px 2px 0',
           }}
         >
           {categoryName && (
             <span
               style={{
                 fontSize: '10.5px',
-                fontWeight: 600,
+                fontWeight: 500,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
                 color: 'var(--text-muted)',
@@ -244,16 +244,16 @@ const ProductCard = ({ product }) => {
 
           <h3
             style={{
-              margin: 0,
+              margin: '0 0 4px',
               fontSize: '13.5px',
-              fontWeight: 600,
+              fontWeight: 500,
               color: 'var(--text-primary)',
-              lineHeight: 1.38,
+              lineHeight: 1.44,
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              minHeight: '37px',
+              minHeight: '39px',
             }}
           >
             {product.name}
@@ -268,11 +268,12 @@ const ProductCard = ({ product }) => {
                 gap: '4px',
                 fontSize: '11.5px',
                 color: 'var(--text-secondary)',
-                fontWeight: 500,
+                fontWeight: 400,
+                marginBottom: '2px',
               }}
             >
               <Star size={11.5} fill="#f59e0b" color="#f59e0b" />
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
                 {ratingValue.toFixed(1)}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>({reviewCount})</span>
@@ -283,21 +284,22 @@ const ProductCard = ({ product }) => {
           <div
             style={{
               marginTop: 'auto',
-              paddingTop: '6px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--glass-border)',
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'space-between',
-              gap: '6px',
+              gap: '8px',
             }}
           >
             <div style={{ minWidth: 0 }}>
               <div
                 style={{
-                  fontSize: '14.5px',
+                  fontSize: '15.5px',
                   fontWeight: 700,
                   color: 'var(--text-primary)',
                   fontVariantNumeric: 'tabular-nums',
-                  lineHeight: 1.2,
+                  lineHeight: 1.25,
                 }}
               >
                 {formatVND(product.price)}
@@ -309,7 +311,7 @@ const ProductCard = ({ product }) => {
                     color: 'var(--text-muted)',
                     textDecoration: 'line-through',
                     fontVariantNumeric: 'tabular-nums',
-                    marginTop: '2px',
+                    marginTop: '3px',
                   }}
                 >
                   {formatVND(product.originalPrice)}
