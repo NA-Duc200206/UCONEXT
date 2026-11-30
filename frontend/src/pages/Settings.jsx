@@ -46,7 +46,7 @@ const Settings = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px 72px' }}>
+    <div style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
       <div style={{ marginBottom: '22px' }}>
         <h1 style={{ margin: '0 0 6px', fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
           Tài khoản của tôi

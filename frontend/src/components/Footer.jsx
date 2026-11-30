@@ -16,20 +16,20 @@ const Footer = () => {
       style={{
         borderTop: `1px solid ${isDark ? 'var(--glass-border)' : 'rgba(36, 84, 244, 0.08)'}`,
         background: 'var(--footer-bg)',
-        padding: '48px 32px 24px',
+        padding: '48px 48px 24px 48px',
         marginTop: 'auto',
-        color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.75)',
+        color: isDark ? 'var(--text-secondary)' : 'rgba(255,255,255,0.72)',
         fontSize: '14px',
       }}
     >
       <div
         style={{
-          maxWidth: '1440px',
+          maxWidth: '1560px',
           margin: '0 auto',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '36px',
-          marginBottom: '36px',
+          gap: '40px',
+          marginBottom: '40px',
         }}
       >
         <div>

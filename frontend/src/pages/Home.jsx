@@ -23,8 +23,6 @@ import {
   Heart,
   Trash2,
   X,
-  Flame,
-  Ticket,
 } from 'lucide-react';
 import {
   formatVND,
@@ -1104,7 +1102,7 @@ const Home = () => {
           id="deals-strip"
           className="home-section-pad"
           style={{
-            padding: '20px 48px 24px 48px',
+            padding: '44px 48px 24px 48px',
             maxWidth: '1560px',
             margin: '0 auto',
             position: 'relative',
@@ -1118,66 +1116,62 @@ const Home = () => {
                 ? leadCampaign.featuredProducts.slice(0, 5)
                 : products.filter((p) => p.originalPrice && p.originalPrice > p.price).slice(0, 5);
             return (
-              <div
-                style={{
-                  padding: '22px 24px',
-                  borderRadius: '20px',
-                  background: 'var(--glass-bg)',
-                  border: '1px solid var(--glass-border)',
-                  marginBottom: activeCoupons.length > 0 ? '20px' : 0,
-                }}
-              >
+              <div style={{ marginBottom: activeCoupons.length > 0 ? '36px' : 0 }}>
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
+                    alignItems: 'flex-end',
                     gap: '14px',
                     flexWrap: 'wrap',
-                    marginBottom: '16px',
+                    marginBottom: '20px',
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
                           fontSize: '11px',
-                          fontWeight: 800,
-                          padding: '3px 9px',
-                          borderRadius: '999px',
-                          background: leadCampaign.accentColor || '#ef4444',
-                          color: '#ffffff',
+                          fontWeight: 700,
+                          letterSpacing: '0.1em',
+                          textTransform: 'uppercase',
+                          color: '#2454F4',
                         }}
                       >
-                        <Flame size={12} />
-                        <span>{leadCampaign.badgeText || 'FLASH SALE'}</span>
+                        {leadCampaign.badgeText || 'FLASH SALE'}
                       </span>
                       {leadCampaign.discountLabel && (
-                        <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#ef4444' }}>
-                          {leadCampaign.discountLabel}
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-muted)' }}>
+                          · {leadCampaign.discountLabel}
                         </span>
                       )}
                     </div>
-                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    <h2
+                      style={{
+                        margin: 0,
+                        fontSize: 'clamp(22px, 2.2vw, 26px)',
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        color: isDark ? '#f8fafc' : '#0b132b',
+                        lineHeight: 1.2,
+                      }}
+                    >
                       {leadCampaign.title}
                     </h2>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
                     <CountdownTimer endDate={leadCampaign.endDate} compact />
                     <Link
                       to="/deals"
                       style={{
                         color: '#2454F4',
                         textDecoration: 'none',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         fontSize: '13.5px',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '4px',
+                        gap: '5px',
                       }}
                     >
                       <span>Xem tất cả ưu đãi</span>
@@ -1198,23 +1192,32 @@ const Home = () => {
           })()}
 
           {activeCoupons.length > 0 && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                  <Ticket size={16} color="#2454F4" />
-                  <h3 style={{ margin: 0, fontSize: '16.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Mã giảm giá nổi bật hôm nay
-                  </h3>
-                </div>
-                <Link to="/deals" style={{ fontSize: '13px', fontWeight: 700, color: '#2454F4', textDecoration: 'none' }}>
-                  Kho ưu đãi →
+            <div style={{ paddingTop: activeCampaigns.length > 0 ? '24px' : 0, borderTop: activeCampaigns.length > 0 ? '1px solid var(--glass-border)' : 'none' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '16px' }}>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
+                  Mã giảm giá nổi bật hôm nay
+                </h3>
+                <Link
+                  to="/deals"
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#2454F4',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <span>Kho ưu đãi</span>
+                  <ArrowRight size={13} />
                 </Link>
               </div>
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-                  gap: '12px',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                  gap: '14px',
                 }}
               >
                 {activeCoupons.slice(0, 3).map((cp) => {

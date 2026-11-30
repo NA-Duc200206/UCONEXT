@@ -86,15 +86,13 @@ const ProductCard = ({ product }) => {
           padding: '10px',
           position: 'relative',
           borderRadius: '14px',
-          background: 'var(--glass-bg)',
+          background: 'var(--bg-secondary)',
           border: '1px solid',
-          borderColor: isHovered ? 'var(--brand, #2454F4)' : 'var(--glass-border)',
+          borderColor: isHovered ? 'rgba(148, 163, 184, 0.35)' : 'var(--glass-border)',
           transition:
-            'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease',
-          transform: isHovered ? 'translateY(-3px)' : 'translateY(0)',
-          boxShadow: isHovered
-            ? '0 14px 28px -10px rgba(36, 84, 244, 0.16)'
-            : '0 4px 14px -8px rgba(0,0,0,0.06)',
+            'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease',
+          transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
+          boxShadow: isHovered ? 'var(--card-hover-shadow)' : 'none',
           zIndex: isHovered ? 5 : 1,
         }}
       >
@@ -141,11 +139,11 @@ const ProductCard = ({ product }) => {
             {hasDiscount && (
               <span
                 style={{
-                  background: '#dc2626',
+                  background: '#0f172a',
                   color: '#ffffff',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '2px 7px',
+                  fontSize: '10.5px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
                   borderRadius: '6px',
                   letterSpacing: '0.01em',
                 }}
@@ -156,11 +154,11 @@ const ProductCard = ({ product }) => {
             {isOutOfStock ? (
               <span
                 style={{
-                  background: 'rgba(15, 23, 42, 0.8)',
+                  background: 'rgba(15, 23, 42, 0.78)',
                   color: '#ffffff',
                   fontSize: '10.5px',
-                  fontWeight: 700,
-                  padding: '2px 7px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
                   borderRadius: '6px',
                 }}
               >
@@ -169,11 +167,11 @@ const ProductCard = ({ product }) => {
             ) : isLowStock ? (
               <span
                 style={{
-                  background: 'rgba(245, 158, 11, 0.92)',
-                  color: '#ffffff',
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  color: '#fbbf24',
                   fontSize: '10.5px',
-                  fontWeight: 700,
-                  padding: '2px 7px',
+                  fontWeight: 600,
+                  padding: '3px 7px',
                   borderRadius: '6px',
                 }}
               >
@@ -196,21 +194,22 @@ const ProductCard = ({ product }) => {
               height: '30px',
               borderRadius: '50%',
               border: '1px solid var(--glass-border)',
-              background: 'var(--bg-primary)',
+              background: 'var(--glass-bg)',
+              backdropFilter: 'blur(6px)',
               color: wishlisted ? '#ef4444' : 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
               zIndex: 2,
-              boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
-              transition: 'transform 0.15s ease, color 0.15s ease',
+              opacity: isHovered || wishlisted ? 1 : 0,
+              transition: 'opacity 0.18s ease, color 0.15s ease',
             }}
           >
             <Heart
               size={14}
               fill={wishlisted ? '#ef4444' : 'none'}
-              strokeWidth={2}
+              strokeWidth={1.75}
             />
           </button>
         </div>
@@ -223,16 +222,17 @@ const ProductCard = ({ product }) => {
             flex: 1,
             gap: '5px',
             minWidth: 0,
+            padding: '0 2px',
           }}
         >
           {categoryName && (
             <span
               style={{
                 fontSize: '10.5px',
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                color: '#2454F4',
+                color: 'var(--text-muted)',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -246,14 +246,14 @@ const ProductCard = ({ product }) => {
             style={{
               margin: 0,
               fontSize: '13.5px',
-              fontWeight: 700,
+              fontWeight: 600,
               color: 'var(--text-primary)',
-              lineHeight: 1.35,
+              lineHeight: 1.38,
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              minHeight: '36px',
+              minHeight: '37px',
             }}
           >
             {product.name}
@@ -268,11 +268,11 @@ const ProductCard = ({ product }) => {
                 gap: '4px',
                 fontSize: '11.5px',
                 color: 'var(--text-secondary)',
-                fontWeight: 600,
+                fontWeight: 500,
               }}
             >
-              <Star size={12} fill="#f59e0b" color="#f59e0b" />
-              <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+              <Star size={11.5} fill="#f59e0b" color="#f59e0b" />
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                 {ratingValue.toFixed(1)}
               </span>
               <span style={{ color: 'var(--text-muted)' }}>({reviewCount})</span>
@@ -294,8 +294,8 @@ const ProductCard = ({ product }) => {
               <div
                 style={{
                   fontSize: '14.5px',
-                  fontWeight: 800,
-                  color: hasDiscount ? '#ef4444' : 'var(--text-primary)',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
                   fontVariantNumeric: 'tabular-nums',
                   lineHeight: 1.2,
                 }}
@@ -326,22 +326,22 @@ const ProductCard = ({ product }) => {
               style={{
                 width: '32px',
                 height: '32px',
-                borderRadius: '9px',
+                borderRadius: '8px',
                 border: '1px solid',
                 borderColor: isAdded
                   ? '#10b981'
-                  : isOutOfStock
-                    ? 'var(--glass-border)'
-                    : 'rgba(36, 84, 244, 0.25)',
+                  : isHovered && !isOutOfStock
+                    ? 'var(--text-primary)'
+                    : 'var(--glass-border)',
                 background: isAdded
                   ? '#10b981'
                   : isHovered && !isOutOfStock
-                    ? '#2454F4'
-                    : 'var(--bg-secondary)',
+                    ? 'var(--text-primary)'
+                    : 'var(--bg-elevated)',
                 color: isAdded
                   ? '#ffffff'
                   : isHovered && !isOutOfStock
-                    ? '#ffffff'
+                    ? 'var(--bg-primary)'
                     : isOutOfStock
                       ? 'var(--text-muted)'
                       : 'var(--text-primary)',
@@ -350,10 +350,10 @@ const ProductCard = ({ product }) => {
                 justifyContent: 'center',
                 cursor: isOutOfStock ? 'not-allowed' : 'pointer',
                 flexShrink: 0,
-                transition: 'all 0.2s ease',
+                transition: 'all 0.18s ease',
               }}
             >
-              {isAdded ? <Check size={14} strokeWidth={2.5} /> : <ShoppingCart size={14} />}
+              {isAdded ? <Check size={14} strokeWidth={2.2} /> : <ShoppingCart size={14} />}
             </button>
           </div>
         </div>
