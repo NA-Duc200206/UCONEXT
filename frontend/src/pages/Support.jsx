@@ -20,12 +20,12 @@ import { formatDate, formatTicketStatus, formatTicketCategory } from '../utils/f
 
 const FAQ_ITEMS = [
   {
-    category: 'Đơn hàng và Theo dõi',
+    category: 'Đơn hàng',
     q: 'Làm sao để theo dõi trạng thái đơn hàng của tôi?',
     a: 'Sau khi đăng nhập, bạn mở menu tài khoản ở góc phải thanh điều hướng và chọn "Đơn hàng của tôi" (/orders). Mọi thay đổi từ Chờ xác nhận, Đóng gói đến Đang giao hàng đều được cập nhật theo thời gian thực.',
   },
   {
-    category: 'Thanh toán VNPAY và COD',
+    category: 'Thanh toán',
     q: 'Thanh toán VNPAY bị gián đoạn thì giỏ hàng của tôi có bị mất không?',
     a: 'Không. Nếu giao dịch VNPAY bị hủy hoặc thất bại, hệ thống sẽ tự động khôi phục giỏ hàng cho bạn và tự hủy đơn treo sau 15 phút để hoàn lại tồn kho.',
   },
@@ -35,12 +35,12 @@ const FAQ_ITEMS = [
     a: 'Nội thành TP.HCM và Hà Nội nhận hàng trong 1–2 ngày làm việc. Các tỉnh thành khác từ 2–4 ngày làm việc kể từ khi đơn được xác nhận.',
   },
   {
-    category: 'Đổi trả và Hoàn tiền',
+    category: 'Đổi trả',
     q: 'Chính sách đổi trả 30 ngày áp dụng như thế nào?',
     a: 'Bạn có thể yêu cầu đổi trả hoặc hoàn tiền trong vòng 30 ngày kể từ ngày nhận hàng nếu sản phẩm còn nguyên tem mác, chưa qua sử dụng hoặc phát sinh lỗi từ nhà sản xuất.',
   },
   {
-    category: 'Tài khoản và Bảo mật',
+    category: 'Tài khoản',
     q: 'Tôi quên mật khẩu thì khôi phục bằng cách nào?',
     a: 'Tại trang Đăng nhập, nhấn "Quên mật khẩu?" và nhập email đã đăng ký. Hệ thống sẽ gửi liên kết đặt lại mật khẩu có hiệu lực trong 15 phút.',
   },
@@ -382,9 +382,9 @@ const Support = () => {
                   className="sup-input"
                 >
                   <option value="order">Đơn hàng</option>
-                  <option value="payment">Thanh toán / VNPAY</option>
+                  <option value="payment">Thanh toán</option>
                   <option value="shipping">Vận chuyển</option>
-                  <option value="return">Đổi trả và Hoàn tiền</option>
+                  <option value="return">Đổi trả</option>
                   <option value="account">Tài khoản</option>
                   <option value="other">Vấn đề khác</option>
                 </select>

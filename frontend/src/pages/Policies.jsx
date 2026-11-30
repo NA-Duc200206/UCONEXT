@@ -5,12 +5,12 @@ const Policies = () => {
   return (
     <LegalPageLayout
       badge="Chính sách mua hàng"
-      title="Chính sách vận chuyển, thanh toán và đổi trả"
+      title="Chính sách mua hàng"
       subtitle="Thông tin minh bạch về giao hàng toàn quốc, phương thức thanh toán COD/VNPAY và cam kết đổi trả trong 30 ngày của UCONEXT."
       sections={[
         { id: 'shipping', label: '1. Chính sách vận chuyển' },
         { id: 'payment', label: '2. Phương thức thanh toán' },
-        { id: 'returns', label: '3. Đổi trả và Hoàn tiền 30 ngày' },
+        { id: 'returns', label: '3. Chính sách đổi trả' },
       ]}
     >
       <section id="shipping" style={{ marginBottom: '26px' }}>
@@ -35,8 +35,8 @@ const Policies = () => {
       </section>
 
       <section id="returns">
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          3. Chính sách đổi trả và hoàn tiền trong 30 ngày
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          3. Chính sách đổi trả trong 30 ngày
         </h2>
         <p>
           Trong vòng <strong>30 ngày</strong> kể từ khi đơn hàng ở trạng thái Đã giao, bạn có thể gửi yêu cầu hoàn tiền trực tiếp tại mục <strong>Đơn hàng của tôi</strong> hoặc mở phiếu hỗ trợ tại <strong>Trung tâm CSKH</strong> nếu sản phẩm gặp lỗi kỹ thuật, giao sai mẫu hoặc hư hại trong quá trình vận chuyển.

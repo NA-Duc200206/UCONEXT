@@ -171,7 +171,7 @@ const AdminCoupons = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span className="ui-icon-box-lg"><Ticket size={20} strokeWidth={1.75} /></span> Quản lý mã giảm giá và Voucher
+              <span className="ui-icon-box-lg"><Ticket size={20} strokeWidth={1.75} /></span> Quản lý mã giảm giá
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
               Tạo mới, chỉnh sửa, tạm dừng hoặc quản lý mã ưu đãi cho các chiến dịch bán hàng.

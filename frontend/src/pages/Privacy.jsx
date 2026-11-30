@@ -5,14 +5,14 @@ const Privacy = () => {
   return (
     <LegalPageLayout
       badge="Bảo mật dữ liệu"
-      title="Chính sách bảo mật và An toàn dữ liệu"
+      title="Chính sách bảo mật"
       subtitle="UCONEXT cam kết tôn trọng quyền riêng tư và bảo vệ thông tin cá nhân của bạn theo các tiêu chuẩn bảo mật hiện đại."
       sections={[
-        { id: 'collect', label: '1. Dữ liệu chúng tôi thu thập' },
+        { id: 'collect', label: '1. Dữ liệu thu thập' },
         { id: 'usage', label: '2. Mục đích sử dụng' },
-        { id: 'security', label: '3. Bảo mật phiên và Cookie' },
+        { id: 'security', label: '3. Bảo mật phiên' },
         { id: 'thirdparty', label: '4. Đối tác bên thứ ba' },
-        { id: 'rights', label: '5. Quyền của người dùng' },
+        { id: 'rights', label: '5. Quyền người dùng' },
       ]}
     >
       <section id="collect" style={{ marginBottom: '24px' }}>
@@ -36,8 +36,8 @@ const Privacy = () => {
       </section>
 
       <section id="security" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          3. Bảo mật mật khẩu, Cookie và Phiên đăng nhập
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          3. Bảo mật phiên đăng nhập
         </h2>
         <p>
           Mật khẩu được băm bằng thuật toán bcrypt an toàn. Phiên làm mới sử dụng HttpOnly Cookie kết hợp cơ chế xoay vòng Refresh Token (băm SHA-256) và tự động thu hồi toàn bộ phiên cũ khi bạn đổi mật khẩu.
@@ -45,8 +45,8 @@ const Privacy = () => {
       </section>
 
       <section id="thirdparty" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          4. Chia sẻ với đối tác thanh toán và dịch vụ
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          4. Đối tác bên thứ ba
         </h2>
         <p>
           Chúng tôi chỉ truyền dữ liệu tối thiểu cần thiết tới các đối tác được ủy quyền gồm: cổng thanh toán <strong>VNPAY</strong> (xử lý giao dịch trực tuyến), <strong>Firebase/Google Auth</strong> (nếu bạn chọn đăng nhập Google) và đơn vị vận chuyển. UCONEXT tuyệt đối không bán dữ liệu khách hàng cho bên thứ ba.

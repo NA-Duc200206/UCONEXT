@@ -9,15 +9,15 @@ const About = () => {
       title="Về UCONEXT"
       subtitle="Nền tảng thương mại điện tử đa danh mục kết nối công nghệ thông minh, thời trang, phụ kiện, mỹ phẩm chính hãng và tiện ích sống hiện đại."
       sections={[
-        { id: 'mission', label: 'Sứ mệnh và Tầm nhìn' },
+        { id: 'mission', label: 'Sứ mệnh' },
         { id: 'pillars', label: 'Giá trị cốt lõi' },
         { id: 'ecosystem', label: 'Hệ sinh thái sản phẩm' },
         { id: 'commitment', label: 'Cam kết khách hàng' },
       ]}
     >
       <section id="mission" style={{ marginBottom: '26px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '19px', fontWeight: 800, marginTop: 0 }}>
-          1. Sứ mệnh và Tầm nhìn
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '19px', fontWeight: 700, marginTop: 0 }}>
+          1. Sứ mệnh
         </h2>
         <p>
           <strong>UCONEXT</strong> (Utilities • Connect • Trends) được xây dựng với mục tiêu mang lại trải nghiệm mua sắm trực tuyến tinh gọn, minh bạch và đáng tin cậy. Thay vì phải tìm kiếm rải rác trên nhiều cửa hàng rời rạc, khách hàng có thể tiếp cận hơn 15 nhóm ngành hàng tuyển chọn ngay trong một không gian đồng nhất.

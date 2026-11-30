@@ -86,7 +86,7 @@ const AdminAuditLogs = () => {
             <span className="ui-icon-box-lg">
               <ShieldCheck size={20} strokeWidth={1.75} />
             </span>
-            Nhật ký bảo mật và quản trị
+            Nhật ký hệ thống
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
             Lịch sử ghi nhận toàn bộ thay đổi quản trị và sự kiện xác thực ({totalLogs} bản ghi).

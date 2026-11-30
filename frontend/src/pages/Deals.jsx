@@ -86,7 +86,7 @@ const Deals = () => {
       >
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Trang chủ</Link>
         <ChevronRight size={14} />
-        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Ưu đãi và Flash Sale</span>
+        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Ưu đãi</span>
       </nav>
 
       {/* Editorial Page Header */}
@@ -104,7 +104,7 @@ const Deals = () => {
       >
         <div>
           <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#2454F4', marginBottom: '6px' }}>
-            Sự kiện và khuyến mại
+            Khuyến mại
           </span>
           <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(24px, 2.8vw, 32px)', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
             Ưu đãi chính hãng tại UCONEXT

@@ -4,21 +4,21 @@ import LegalPageLayout from '../components/LegalPageLayout';
 const Terms = () => {
   return (
     <LegalPageLayout
-      badge="Pháp lý và Thỏa thuận"
-      title="Điều khoản sử dụng và Thỏa thuận người dùng"
+      badge="Pháp lý"
+      title="Điều khoản sử dụng"
       subtitle="Bằng việc truy cập, đăng ký tài khoản hoặc đặt hàng trên UCONEXT, bạn xác nhận đã đọc, hiểu và đồng ý tuân thủ các điều khoản dưới đây."
       sections={[
         { id: 'account', label: '1. Tài khoản người dùng' },
-        { id: 'orders', label: '2. Đặt hàng và Giá bán' },
-        { id: 'promotions', label: '3. Khuyến mại và Voucher' },
+        { id: 'orders', label: '2. Đặt hàng' },
+        { id: 'promotions', label: '3. Khuyến mại' },
         { id: 'conduct', label: '4. Quy tắc sử dụng' },
         { id: 'ip', label: '5. Quyền sở hữu trí tuệ' },
-        { id: 'liability', label: '6. Giới hạn trách nhiệm' },
+        { id: 'liability', label: '6. Liên hệ' },
       ]}
     >
       <section id="account" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800, marginTop: 0 }}>
-          1. Tài khoản người dùng và Trách nhiệm bảo mật
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700, marginTop: 0 }}>
+          1. Tài khoản người dùng
         </h2>
         <p>
           Người dùng phải cung cấp thông tin chính xác khi đăng ký tài khoản (email, số điện thoại, địa chỉ nhận hàng) và tự chịu trách nhiệm bảo mật mật khẩu cũng như mọi hoạt động phát sinh từ tài khoản của mình. UCONEXT có quyền tạm khóa tài khoản nếu phát hiện hành vi gian lận, giả mạo hoặc lạm dụng hệ thống.
@@ -26,8 +26,8 @@ const Terms = () => {
       </section>
 
       <section id="orders" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          2. Quy định đặt hàng, giá bán và tồn kho
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          2. Đặt hàng
         </h2>
         <p>
           Giá sản phẩm niêm yết bằng đồng Việt Nam (VNĐ). Khi bạn xác nhận đặt hàng, hệ thống kiểm tra tồn kho và áp dụng mức giá hiệu lực tại thời điểm tạo đơn. Đối với chương trình Flash Sale có giới hạn thời gian, giá ưu đãi tự động kết thúc ngay khi đồng hồ đếm ngược về 0.
@@ -35,8 +35,8 @@ const Terms = () => {
       </section>
 
       <section id="promotions" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          3. Mã giảm giá (Voucher) và Chương trình khuyến mại
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          3. Khuyến mại
         </h2>
         <p>
           Mỗi mã giảm giá đi kèm điều kiện giá trị đơn tối thiểu, thời hạn áp dụng và giới hạn lượt sử dụng trên mỗi tài khoản. Voucher không có giá trị quy đổi thành tiền mặt và không thể chuyển nhượng trái quy định.
@@ -44,8 +44,8 @@ const Terms = () => {
       </section>
 
       <section id="conduct" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          4. Quy tắc ứng xử và Hành vi bị nghiêm cấm
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          4. Quy tắc sử dụng
         </h2>
         <ul>
           <li>Không đăng tải nội dung đánh giá sai sự thật, ngôn từ xúc phạm hoặc spam quảng cáo.</li>
@@ -55,7 +55,7 @@ const Terms = () => {
       </section>
 
       <section id="ip" style={{ marginBottom: '24px' }}>
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
           5. Quyền sở hữu trí tuệ
         </h2>
         <p>
@@ -64,8 +64,8 @@ const Terms = () => {
       </section>
 
       <section id="liability">
-        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 800 }}>
-          6. Thay đổi điều khoản và Liên hệ
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700 }}>
+          6. Liên hệ
         </h2>
         <p>
           UCONEXT có thể cập nhật Điều khoản sử dụng để phù hợp với quy định pháp luật và dịch vụ mới. Mọi thắc mắc vui lòng gửi về email <strong>support@uconext.vn</strong> hoặc tổng đài <strong>1900 6868</strong>.
