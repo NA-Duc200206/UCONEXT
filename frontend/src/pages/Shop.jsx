@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Loader2, PackageX } from 'lucide-react';
+import { Loader2, PackageX } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/ProductCard';
 import ShopFilterBar from '../components/ShopFilterBar';
 import { ProductListSkeleton } from '../components/SkeletonLoader';
-import { translateCategoryName } from '../utils/formatters';
+import { translateCategoryDesc, translateCategoryName } from '../utils/formatters';
 
 const PAGE_LIMIT = 20;
 
@@ -134,43 +134,61 @@ const Shop = () => {
         ? 'Sản phẩm đang giảm giá'
         : 'Tất cả sản phẩm';
 
+  const pageDescription = searchTerm
+    ? `Hiển thị các sản phẩm khớp với từ khóa "${searchTerm}".`
+    : activeCategoryObj
+      ? translateCategoryDesc(activeCategoryObj.name, activeCategoryObj.description)
+      : onSaleOnly
+        ? 'Các mặt hàng đang áp dụng mức giá ưu đãi trực tiếp trong thời gian có hạn.'
+        : 'Danh mục sản phẩm chính hãng được tuyển chọn tại UCONEXT.';
+
   return (
-    <div className="uc-page-wrap" style={{ maxWidth: '1560px', margin: '0 auto', padding: '28px 48px 72px' }}>
-      {/* Breadcrumb & Header */}
+    <div className="uc-page-wrap uc-shop-wrap">
+      {/* Breadcrumb & Editorial Header */}
       <nav
         aria-label="Breadcrumb"
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
-          fontSize: '13px',
+          gap: '8px',
+          fontSize: '12.5px',
           color: 'var(--text-muted)',
-          marginBottom: '10px',
+          marginBottom: '12px',
         }}
       >
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>
           Trang chủ
         </Link>
-        <ChevronRight size={14} />
+        <span aria-hidden="true">/</span>
         <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Cửa hàng</span>
       </nav>
 
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+      <header style={{ marginBottom: '20px', maxWidth: '680px' }}>
         <h1
           style={{
-            margin: 0,
-            fontSize: 'clamp(24px, 2.5vw, 30px)',
-            fontWeight: 700,
+            margin: '0 0 6px',
+            fontSize: 'clamp(24px, 2.4vw, 30px)',
+            fontWeight: 600,
             letterSpacing: '-0.02em',
+            lineHeight: 1.2,
             color: 'var(--text-primary)',
           }}
         >
           {pageTitle}
         </h1>
-        <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 500 }}>
-          {totalProducts} sản phẩm
-        </span>
-      </div>
+        {pageDescription && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: '14px',
+              lineHeight: 1.55,
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {pageDescription}
+          </p>
+        )}
+      </header>
 
       {/* Sticky Horizontal Filter Bar */}
       <ShopFilterBar
@@ -268,6 +286,11 @@ const Shop = () => {
       )}
 
       <style>{`
+        .uc-shop-wrap {
+          max-width: 1560px;
+          margin: 0 auto;
+          padding: 28px 48px 72px;
+        }
         .uc-product-grid-5 {
           display: grid;
           grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -276,10 +299,14 @@ const Shop = () => {
         @media (max-width: 1279px) {
           .uc-product-grid-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         }
+        @media (max-width: 1024px) {
+          .uc-shop-wrap { padding: 24px 28px 56px; }
+        }
         @media (max-width: 1023px) {
           .uc-product-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
         @media (max-width: 639px) {
+          .uc-shop-wrap { padding: 20px 16px 48px; }
           .uc-product-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         }
       `}</style>
